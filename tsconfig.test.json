@@ -1,5 +1,6 @@
 {
   "extends": "./tsconfig.pure.json",
   "compilerOptions": { "lib": ["ES2022", "DOM"], "resolveJsonModule": true },
-  "include": ["src/contract", "src/validation", "src/sdk/core", "test"]
+  "include": ["src/contract", "src/validation", "src/sdk/core", "test"],
+  "exclude": ["test/guards/fixtures/**"]
 }

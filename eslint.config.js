@@ -22,7 +22,7 @@ const pureLayers = ['src/{contract,validation}/**/*.ts']
 const projects = ['pure', 'test'].map((name) => `./tsconfig.${name}.json`)
 
 export default defineConfig(
-  { ignores: ['**/node_modules/', '**/coverage/', '**/tools/', 'eslint.config.js', '**/vitest.config.ts'] },
+  { ignores: ['**/node_modules/', '**/coverage/', '**/tools/', 'eslint.config.js', '**/vitest.config.ts', 'test/guards/fixtures/**'] },
   js.configs.recommended,
   ...tseslint.configs.recommendedTypeChecked,
   {
