@@ -16,7 +16,7 @@ import {
   type CallResult,
 } from '../../contract'
 import { validateContract, ValidationStatus } from '../../validation'
-import { createHandlerTable, type HandlerTable } from './handler-table'
+import { createHandlerTable, type HandlerTable, type PanelEntry } from './handler-table'
 import { createKitCaller, describeErrors, isDone, type KitCaller } from './kit-caller'
 import { SdkWarningKind, type KitGateway } from './kit-gateway'
 import { createReplyDispatcher } from './reply-dispatch'
@@ -24,6 +24,7 @@ import { createReplyQueue } from './reply-queue'
 import type { UiClient } from './ui-client'
 
 const QUEUE_FULL_DETAIL = 'queueFull'
+const PANEL_INSTANCES_DETAIL = 'panelInstances'
 const PANEL_ID_ARGUMENT = 'panelId'
 const PARENT_ID_ARGUMENT = 'parentId'
 const ENTRY_ID_ARGUMENT = 'entryId'
@@ -69,16 +70,19 @@ export function createUiClientCore(gateway: KitGateway): UiClient {
   const table = createHandlerTable()
   const caller: KitCaller = createKitCaller(gateway)
   connectKit(gateway, table, caller)
+  const registerPanel = (panelId: string, entry: PanelEntry): void => {
+    if (table.addPanel(panelId, entry)) gateway.warn({ kind: SdkWarningKind.UnknownTarget, detail: `${PANEL_INSTANCES_DETAIL}:${panelId}` })
+  }
 
   return {
     openMenu: (panel, handlers) =>
-      checked(MenuPanelSchema, panel, (value) => onDone(caller(KitExport.OpenPanel, [value]), () => table.addPanel(value.id, { ...handlers }))),
+      checked(MenuPanelSchema, panel, (value) => onDone(caller(KitExport.OpenPanel, [value]), () => registerPanel(value.id, { ...handlers }))),
     pushMenu: (panel, parentId, handlers) =>
       checkedId(PARENT_ID_ARGUMENT, parentId, (parent) =>
-        checked(MenuPanelSchema, panel, (value) => onDone(caller(KitExport.PushPanel, [value, parent]), () => table.addPanel(value.id, { ...handlers }))),
+        checked(MenuPanelSchema, panel, (value) => onDone(caller(KitExport.PushPanel, [value, parent]), () => registerPanel(value.id, { ...handlers }))),
       ),
     openForm: (panel, handlers) =>
-      checked(FormPanelSchema, panel, (value) => onDone(caller(KitExport.OpenPanel, [value]), () => table.addPanel(value.id, { ...handlers }))),
+      checked(FormPanelSchema, panel, (value) => onDone(caller(KitExport.OpenPanel, [value]), () => registerPanel(value.id, { ...handlers }))),
     updatePanel: (panel) => checked(PanelSchema, panel, (value) => caller(KitExport.UpdatePanel, [value])),
     closePanel: (panelId) => checkedId(PANEL_ID_ARGUMENT, panelId, (identifier) => caller(KitExport.ClosePanel, [identifier])),
     confirm: (request) =>

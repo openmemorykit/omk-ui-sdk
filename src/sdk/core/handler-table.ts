@@ -1,5 +1,6 @@
 import type { CloseReason, RadialEntry } from '../../contract'
 import { createKeyedStore } from './keyed-store'
+import { createPanelInstances } from './panel-instances'
 import type { FormHandlers, PanelHandlers } from './kit-gateway'
 
 export interface PanelEntry extends PanelHandlers {
@@ -12,7 +13,7 @@ export interface RadialRegistration {
 }
 
 export interface HandlerTable {
-  addPanel(panelId: string, entry: PanelEntry): void
+  addPanel(panelId: string, entry: PanelEntry): boolean
   panel(panelId: string): PanelEntry | undefined
   removePanel(panelId: string, entry: PanelEntry): void
   addConfirm(confirmId: string, settle: (confirmed: boolean) => void): void
@@ -28,17 +29,15 @@ export interface HandlerTable {
 }
 
 export function createHandlerTable(): HandlerTable {
-  const panels = createKeyedStore<PanelEntry>()
+  const panels = createPanelInstances<PanelEntry>()
   const confirms = createKeyedStore<(confirmed: boolean) => void>()
   const prompts = createKeyedStore<() => void>()
   const radials = createKeyedStore<RadialRegistration>()
 
   return {
-    addPanel: (panelId, entry) => panels.set(panelId, entry),
-    panel: (panelId) => panels.get(panelId),
-    removePanel: (panelId, entry) => {
-      if (panels.get(panelId) === entry) panels.delete(panelId)
-    },
+    addPanel: (panelId, entry) => panels.add(panelId, entry),
+    panel: (panelId) => panels.oldest(panelId),
+    removePanel: (panelId, entry) => panels.remove(panelId, entry),
     addConfirm: (confirmId, settle) => {
       confirms.take(confirmId)?.(false)
       confirms.set(confirmId, settle)
@@ -58,7 +57,7 @@ export function createHandlerTable(): HandlerTable {
       const settlers = confirms.values()
       confirms.clear()
       settlers.forEach((settle) => settle(false))
-      const closers = panels.values().map((entry) => entry.onClose).filter((close) => close !== undefined)
+      const closers = panels.all().map((entry) => entry.onClose).filter((close) => close !== undefined)
       panels.clear()
       prompts.clear()
       return closers

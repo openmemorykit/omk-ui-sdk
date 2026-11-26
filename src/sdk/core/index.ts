@@ -1,5 +1,6 @@
 export { SdkWarningKind } from './kit-gateway'
 export type { FormHandlers, KitGateway, PanelHandlers, SdkWarning } from './kit-gateway'
+export { PANEL_INSTANCES_MAX } from './panel-instances'
 export { REPLY_QUEUE_MAX_LENGTH } from './reply-queue'
 export { createUiClientCore } from './ui-client-core'
 export type { UiClient } from './ui-client'

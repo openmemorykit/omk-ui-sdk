@@ -44,6 +44,16 @@ describe.each([
     expect(gateway.warnings).toEqual([])
   })
 
+  it('closes every instance of a panel id with KitStopped', () => {
+    const { gateway, client } = setup()
+    const closed: string[] = []
+    client.openMenu(menuPanel('shop'), { onClose: (reason) => closed.push(`one:${reason}`) })
+    client.openMenu(menuPanel('shop'), { onClose: (reason) => closed.push(`two:${reason}`) })
+    trigger(gateway)
+    gateway.flushDeferred()
+    expect(closed).toEqual([`one:${CloseReason.KitStopped}`, `two:${CloseReason.KitStopped}`])
+  })
+
   it('forgets prompts', () => {
     const { gateway, client } = setup()
     let completed = 0
