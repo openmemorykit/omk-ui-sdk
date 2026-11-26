@@ -1,0 +1,98 @@
+import { inspectShape, ShapeRefusal } from '@openmemorykit/core/shared'
+import { ContractErrorCode, MAX_REPORTED_ERRORS, type ContractError } from '../contract'
+import { joinPath, type PathStep } from './field-paths'
+import { contractError, PAYLOAD_SHAPE_LIMITS, RefusalDetail, ROOT_PATH } from './payload-limits'
+
+export type NormalizeResult =
+  | { readonly ok: true; readonly value: unknown }
+  | { readonly ok: false; readonly errors: readonly ContractError[] }
+
+type Container = Record<PathStep, unknown>
+
+interface Pending {
+  readonly source: object
+  readonly copy: Container
+  readonly parent: Pending | undefined
+  readonly key: PathStep
+}
+
+const PROTOTYPE_KEY = '__proto__'
+const NOT_SERIALIZABLE: NormalizeResult = Object.freeze({
+  ok: false,
+  errors: Object.freeze([contractError(ContractErrorCode.WrongType, ROOT_PATH, RefusalDetail.NotSerializable)]),
+})
+
+function shapeRefusal(payload: unknown): NormalizeResult | undefined {
+  const verdict = inspectShape(payload, PAYLOAD_SHAPE_LIMITS)
+  if (verdict.ok) return undefined
+  const detail = verdict.refusal === ShapeRefusal.Depth ? RefusalDetail.Depth : RefusalDetail.Nodes
+  return { ok: false, errors: [contractError(ContractErrorCode.TooLarge, ROOT_PATH, detail)] }
+}
+
+function refusedCode(value: unknown): ContractErrorCode | undefined {
+  if (typeof value === 'function') return ContractErrorCode.FunctionNotAllowed
+  return ArrayBuffer.isView(value) ? ContractErrorCode.WrongType : undefined
+}
+
+function isContainer(value: unknown): value is object {
+  return typeof value === 'object' && value !== null
+}
+
+function shellOf(source: object): Container {
+  return (Array.isArray(source) ? [] : {}) as Container
+}
+
+function pathOf(parent: Pending, key: PathStep): string {
+  const steps: PathStep[] = [key]
+  for (let node: Pending | undefined = parent; node.parent !== undefined; node = node.parent) steps.push(node.key)
+  return joinPath(steps.reverse())
+}
+
+function forEachChild(source: object, visit: (child: unknown, key: PathStep) => void): void {
+  if (Array.isArray(source)) {
+    for (let index = 0; index < source.length; index += 1) visit((source as readonly unknown[])[index], index)
+    return
+  }
+  const record = source as Readonly<Record<string, unknown>>
+  for (const key of Object.keys(record)) {
+    const child = record[key]
+    if (child !== null && child !== undefined) visit(child, key)
+  }
+}
+
+function normalizeContainer(payload: object): NormalizeResult {
+  const root: Pending = { source: payload, copy: shellOf(payload), parent: undefined, key: ROOT_PATH }
+  const queue: Pending[] = [root]
+  const errors: ContractError[] = []
+  for (let head = 0; head < queue.length && errors.length < MAX_REPORTED_ERRORS; head += 1) {
+    const current = queue[head] as Pending
+    const copy = current.copy
+    forEachChild(current.source, (child, key) => {
+      if (errors.length >= MAX_REPORTED_ERRORS) return
+      const refused = refusedCode(child)
+      if (refused !== undefined) {
+        errors.push(contractError(refused, pathOf(current, key)))
+        return
+      }
+      const value = isContainer(child) ? shellOf(child) : child
+      if (key === PROTOTYPE_KEY) Object.defineProperty(copy, key, { value, enumerable: true, writable: true, configurable: true })
+      else copy[key] = value
+      if (isContainer(child)) queue.push({ source: child, copy: value as Container, parent: current, key })
+    })
+  }
+  return errors.length > 0 ? { ok: false, errors } : { ok: true, value: root.copy }
+}
+
+function normalizeShaped(payload: unknown): NormalizeResult {
+  const refused = refusedCode(payload)
+  if (refused !== undefined) return { ok: false, errors: [contractError(refused, ROOT_PATH)] }
+  return isContainer(payload) ? normalizeContainer(payload) : { ok: true, value: payload }
+}
+
+export function normalizePayload(payload: unknown): NormalizeResult {
+  try {
+    return shapeRefusal(payload) ?? normalizeShaped(payload)
+  } catch {
+    return NOT_SERIALIZABLE
+  }
+}
