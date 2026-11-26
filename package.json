@@ -1,0 +1,16 @@
+{
+  "name": "@openmemorykit/ui",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "exports": {
+    "./contract": "./src/contract/index.ts",
+    "./validation": "./src/validation/index.ts",
+    "./sdk/core": "./src/sdk/core/index.ts"
+  },
+  "dependencies": {
+    "@openmemorykit/core": "0.1.0",
+    "valibot": "1.4.2"
+  }
+}
