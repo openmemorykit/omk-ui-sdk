@@ -1,6 +1,6 @@
 import * as v from 'valibot'
 import { recordOf } from './collections'
-import { FlagSchema, IdentifierSchema, oneOf } from './identifiers'
+import { FlagSchema, IdentifierSchema, oneOf, readonlyUnion } from './identifiers'
 import { FIELD_MAX_LENGTH_MAX, PANEL_MAX_ITEMS } from './limits'
 import { CloseReason, ContractErrorCode, ReplyKind } from './vocabularies'
 
@@ -14,20 +14,20 @@ export type FieldValue = v.InferOutput<typeof FieldValueSchema>
 
 const SubmissionIdSchema = v.pipe(v.number(strict), v.safeInteger(strict), v.minValue(0, ContractErrorCode.OutOfRange))
 
-export const ReplySchema = v.variant(
+export const ReplySchema = readonlyUnion(v.variant(
   'kind',
   [
-    v.strictObject({ kind: kindOf(ReplyKind.ItemSelected), panelId: IdentifierSchema, itemId: IdentifierSchema }, strict),
-    v.strictObject({ kind: kindOf(ReplyKind.ValueChanged), panelId: IdentifierSchema, itemId: IdentifierSchema, value: FieldValueSchema }, strict),
-    v.strictObject(
+    v.object({ kind: kindOf(ReplyKind.ItemSelected), panelId: IdentifierSchema, itemId: IdentifierSchema }, strict),
+    v.object({ kind: kindOf(ReplyKind.ValueChanged), panelId: IdentifierSchema, itemId: IdentifierSchema, value: FieldValueSchema }, strict),
+    v.object(
       { kind: kindOf(ReplyKind.FormSubmitted), panelId: IdentifierSchema, submissionId: SubmissionIdSchema, values: recordOf(FieldValueSchema, PANEL_MAX_ITEMS) },
       strict,
     ),
-    v.strictObject({ kind: kindOf(ReplyKind.ConfirmAnswered), confirmId: IdentifierSchema, confirmed: FlagSchema }, strict),
-    v.strictObject({ kind: kindOf(ReplyKind.PanelClosed), panelId: IdentifierSchema, reason: oneOf(CloseReason) }, strict),
-    v.strictObject({ kind: kindOf(ReplyKind.RadialSelected), entryId: IdentifierSchema, childId: v.exactOptional(IdentifierSchema) }, strict),
-    v.strictObject({ kind: kindOf(ReplyKind.PromptCompleted), promptId: IdentifierSchema }, strict),
+    v.object({ kind: kindOf(ReplyKind.ConfirmAnswered), confirmId: IdentifierSchema, confirmed: FlagSchema }, strict),
+    v.object({ kind: kindOf(ReplyKind.PanelClosed), panelId: IdentifierSchema, reason: oneOf(CloseReason) }, strict),
+    v.object({ kind: kindOf(ReplyKind.RadialSelected), entryId: IdentifierSchema, childId: v.exactOptional(IdentifierSchema) }, strict),
+    v.object({ kind: kindOf(ReplyKind.PromptCompleted), promptId: IdentifierSchema }, strict),
   ],
   ContractErrorCode.UnknownValue,
-)
+))
 export type Reply = v.InferOutput<typeof ReplySchema>

@@ -1,15 +1,11 @@
 import * as v from 'valibot'
-import { IdentifierSchema } from './identifiers'
+import { IdentifierSchema, isTable, RESERVED_NAMES } from './identifiers'
 import { ContractErrorCode } from './vocabularies'
 
 const CANONICAL_INTEGER = /^(0|-?[1-9][0-9]*)$/
 
 type Table = Readonly<Record<string, unknown>>
 type Step = string | number
-
-function isTable(input: unknown): input is Table {
-  return typeof input === 'object' && input !== null && !Array.isArray(input)
-}
 
 function isContiguous(table: Table, count: number): boolean {
   return Array.from({ length: count }, (_unused, index) => String(index + 1)).every((key) => Object.prototype.hasOwnProperty.call(table, key))
@@ -51,6 +47,11 @@ export function recordOf<Value extends v.GenericSchema>(value: Value, maxEntries
   return v.pipe(
     v.unknown(),
     v.rawTransform(({ dataset, addIssue, NEVER }) => {
+      const reserved = isTable(dataset.value) ? RESERVED_NAMES.find((name) => Object.prototype.hasOwnProperty.call(dataset.value, name)) : undefined
+      if (reserved !== undefined) {
+        addIssue({ message: ContractErrorCode.BadIdentifier, path: issuePath(dataset.value, [reserved]) })
+        return NEVER
+      }
       const rejection = recordRejection(dataset.value, maxEntries)
       if (rejection !== undefined) {
         addIssue({ message: rejection })

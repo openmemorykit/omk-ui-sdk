@@ -1,13 +1,11 @@
 import * as v from 'valibot'
 import { identifiedListOf, recordOf } from './collections'
-import { boundedText, DescriptionSchema, FlagSchema, IdentifierSchema, LabelSchema } from './identifiers'
+import { boundedText, DescriptionSchema, FlagSchema, IdentifierSchema, LabelSchema, readonlyUnion, VersionSchema } from './identifiers'
 import { ItemSchema } from './items'
 import { PANEL_MAX_ITEMS, TEXT_MAX_LENGTH } from './limits'
-import { ContractErrorCode, ContractVersion, FormOutcome, PanelKind } from './vocabularies'
+import { ContractErrorCode, FormOutcome, PanelKind } from './vocabularies'
 
 const strict = ContractErrorCode.WrongType
-
-export const VersionSchema = v.literal(ContractVersion.V1, ContractErrorCode.UnsupportedVersion)
 
 const panelEntries = {
   version: VersionSchema,
@@ -18,20 +16,22 @@ const panelEntries = {
   emptyText: v.exactOptional(DescriptionSchema),
 }
 
-export const MenuPanelSchema = v.strictObject({ ...panelEntries, kind: v.literal(PanelKind.Menu, ContractErrorCode.UnknownValue) }, strict)
+const MenuShape = v.object({ ...panelEntries, kind: v.literal(PanelKind.Menu, ContractErrorCode.UnknownValue) }, strict)
+export const MenuPanelSchema = v.pipe(MenuShape, v.readonly())
 export type MenuPanel = v.InferOutput<typeof MenuPanelSchema>
 
-export const FormPanelSchema = v.strictObject({ ...panelEntries, kind: v.literal(PanelKind.Form, ContractErrorCode.UnknownValue), submitLabel: LabelSchema }, strict)
+const FormShape = v.object({ ...panelEntries, kind: v.literal(PanelKind.Form, ContractErrorCode.UnknownValue), submitLabel: LabelSchema }, strict)
+export const FormPanelSchema = v.pipe(FormShape, v.readonly())
 export type FormPanel = v.InferOutput<typeof FormPanelSchema>
 
-export const PanelSchema = v.variant('kind', [MenuPanelSchema, FormPanelSchema], ContractErrorCode.UnknownValue)
+export const PanelSchema = readonlyUnion(v.variant('kind', [MenuShape, FormShape], ContractErrorCode.UnknownValue))
 export type Panel = v.InferOutput<typeof PanelSchema>
 
-export const FormResultSchema = v.variant(
+export const FormResultSchema = readonlyUnion(v.variant(
   'outcome',
   [
-    v.strictObject({ outcome: v.literal(FormOutcome.Accepted, ContractErrorCode.UnknownValue), keepOpen: v.exactOptional(FlagSchema) }, strict),
-    v.strictObject(
+    v.object({ outcome: v.literal(FormOutcome.Accepted, ContractErrorCode.UnknownValue), keepOpen: v.exactOptional(FlagSchema) }, strict),
+    v.object(
       {
         outcome: v.literal(FormOutcome.Rejected, ContractErrorCode.UnknownValue),
         fieldErrors: v.exactOptional(recordOf(boundedText(TEXT_MAX_LENGTH), PANEL_MAX_ITEMS)),
@@ -41,5 +41,5 @@ export const FormResultSchema = v.variant(
     ),
   ],
   ContractErrorCode.UnknownValue,
-)
+))
 export type FormResult = v.InferOutput<typeof FormResultSchema>

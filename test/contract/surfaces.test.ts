@@ -83,7 +83,7 @@ describe('ConfirmRequestSchema', () => {
   it.each([
     ['text', { text: longText }, ['text: tooLong']],
     ['identifier', { id: 'Remove' }, ['id: badIdentifier']],
-    ['missing label', { confirmLabel: undefined }, ['confirmLabel: wrongType']],
+    ['explicit undefined label', { confirmLabel: undefined }, ['confirmLabel: wrongType']],
   ])('refuses %s', (_label, overrides, expected) => {
     expect(issuesOf(ConfirmRequestSchema, { ...confirmation, ...overrides })).toEqual(expected)
   })
@@ -106,8 +106,9 @@ describe('radial schemas', () => {
     ['a third level', { ...radialEntry, children: [leaf('child', { children: [leaf('deep')] })] }, ['children.0.children: wrongType']],
     ['an empty third level', { ...radialEntry, children: [leaf('child', { children: [] })] }, ['children.0.children: wrongType']],
     ['duplicated children', { ...radialEntry, children: [leaf('same'), leaf('same')] }, ['children.1: duplicateId']],
+    ['label', { ...radialEntry, label: longLabel }, ['label: tooLong']],
     ['unknown icon', { ...radialEntry, icon: 'rocket' }, ['icon: unknownValue']],
-    ['missing description', { ...radialEntry, description: undefined }, ['description: wrongType']],
+    ['explicit undefined description', { ...radialEntry, description: undefined }, ['description: wrongType']],
     ['description', { ...radialEntry, description: longText }, ['description: tooLong']],
     ['version', { ...radialEntry, version: unsupportedVersion }, ['version: unsupportedVersion']],
   ])('refuses %s', (_label, entry, expected) => {
@@ -135,7 +136,6 @@ describe('call results', () => {
   it.each([
     ['unknown status', { status: 'maybe' }, ['status: unknownValue']],
     ['unknown code', { status: CallStatus.Refused, errors: [{ path: 'a', code: 'nope' }] }, ['errors.0.code: unknownValue']],
-    ['done with errors', { status: CallStatus.Done, errors: [] }, ['errors: wrongType']],
     ['21 errors', { status: CallStatus.Refused, errors: countFrom(MAX_REPORTED_ERRORS + 1).map(() => ({ path: 'a', code: ContractErrorCode.Missing })) }, ['errors: tooMany']],
   ])('refuses %s', (_label, result, expected) => {
     expect(issuesOf(CallResultSchema, result)).toEqual(expected)
@@ -171,7 +171,9 @@ describe('replies', () => {
     ['fractional submission', { kind: ReplyKind.FormSubmitted, panelId: 'add', submissionId: 1.5, values: {} }, ['submissionId: wrongType']],
     ['values as a list', { kind: ReplyKind.FormSubmitted, panelId: 'add', submissionId: 1, values: ['x'] }, ['values: wrongType']],
     ['null child', { kind: ReplyKind.RadialSelected, entryId: 'a', childId: null }, ['childId: wrongType']],
-    ['unknown key', { kind: ReplyKind.PromptCompleted, promptId: 'a', extra: 1 }, ['extra: wrongType']],
+    ['negative submission', { kind: ReplyKind.FormSubmitted, panelId: 'add', submissionId: -1, values: {} }, ['submissionId: outOfRange']],
+    ['bad panel identifier', { kind: ReplyKind.ItemSelected, panelId: 'Main', itemId: 'a' }, ['panelId: badIdentifier']],
+    ['explicit undefined child', { kind: ReplyKind.RadialSelected, entryId: 'a', childId: undefined }, ['childId: wrongType']],
   ])('refuses %s', (_label, reply, expected) => {
     expect(issuesOf(ReplySchema, reply)).toEqual(expected)
   })

@@ -51,6 +51,17 @@ describe('accepted panels', () => {
     expect(issuesOf(PanelSchema, panel)).toEqual([])
   })
 
+  it('accepts a minimum equal to the maximum length', () => {
+    expect(issuesOf(PanelSchema, form([textField({ maxLength: 5, rules: [{ kind: RuleKind.MinLength, min: 5 }] })]))).toEqual([])
+  })
+
+  it('removes unknown keys at every level in a single pass', () => {
+    const panel = menu([link('a', { extraItem: 1, other: 2, badge: { tone: BadgeTone.Info, label: 'x', extraBadge: 3 } })], { extraPanel: 1, another: 2 })
+    const parsed = v.parse(PanelSchema, panel)
+    expect(Object.keys(parsed).sort()).toEqual(['id', 'items', 'kind', 'title', 'version'])
+    expect(parsed.items[0]).toEqual({ kind: ItemKind.Link, id: 'a', label: 'Link a', badge: { tone: BadgeTone.Info, label: 'x' } })
+  })
+
   it('requires the value of a text item', () => {
     const withoutValue = { kind: ItemKind.Text, id: 'name', label: 'Name', maxLength: 20 }
     expect(issuesOf(PanelSchema, form([withoutValue]))).toEqual(['items.0.value: wrongType'])
@@ -88,13 +99,14 @@ describe('refused panels', () => {
     ['emptyText', menu([], { emptyText: longText }), ['emptyText: tooLong']],
     ['submitLabel', form([], { submitLabel: longLabel }), ['submitLabel: tooLong']],
     ['version', menu([], { version: unsupportedVersion }), ['version: unsupportedVersion']],
-    ['missing version', { ...menu([]), version: undefined }, ['version: unsupportedVersion']],
+    ['explicit undefined version', { ...menu([]), version: undefined }, ['version: unsupportedVersion']],
     ['kind', menu([], { kind: 'foo' }), ['kind: unknownValue']],
     ['uppercase identifier', menu([], { id: 'Abc' }), ['id: badIdentifier']],
     ['leading dash identifier', menu([], { id: '-x' }), ['id: badIdentifier']],
-    ['unknown key', menu([], { extra: 1 }), ['extra: wrongType']],
     ['items not a list', menu('text'), ['items: wrongType']],
-    ['not an object', 'panel', [': unknownValue']],
+    ['not an object', 'panel', [': wrongType']],
+    ['item not an object', menu([1]), ['items.0: wrongType']],
+    ['item null', menu([null]), ['items.0: wrongType']],
   ])('refuses %s', (_label, panel, expected) => {
     expect(issuesOf(PanelSchema, panel)).toEqual(expected)
   })
@@ -111,13 +123,11 @@ describe('refused panels', () => {
     ['info value', { kind: ItemKind.Info, id: 'a', label: 'a', value: longValue }, ['items.0.value: tooLong']],
     ['info without value', { kind: ItemKind.Info, id: 'a', label: 'a' }, ['items.0.value: wrongType']],
     ['item identifier', link('Abc'), ['items.0.id: badIdentifier']],
-    ['unknown item key', link('a', { extra: true }), ['items.0.extra: wrongType']],
     ['unknown kind', { kind: 'foo', id: 'a', label: 'a' }, ['items.0.kind: unknownValue']],
     ['confirm title', { kind: ItemKind.Action, id: 'a', label: 'a', confirm: { title: longLabel, text: 't', confirmLabel: 'c' } }, ['items.0.confirm.title: tooLong']],
     ['confirm text', { kind: ItemKind.Action, id: 'a', label: 'a', confirm: { title: 't', text: longText, confirmLabel: 'c' } }, ['items.0.confirm.text: tooLong']],
     ['confirm label', { kind: ItemKind.Action, id: 'a', label: 'a', confirm: { title: 't', text: 't', confirmLabel: longLabel } }, ['items.0.confirm.confirmLabel: tooLong']],
     ['cancel label', { kind: ItemKind.Action, id: 'a', label: 'a', confirm: { title: 't', text: 't', confirmLabel: 'c', cancelLabel: longLabel } }, ['items.0.confirm.cancelLabel: tooLong']],
-    ['confirm unknown key', { kind: ItemKind.Action, id: 'a', label: 'a', confirm: { title: 't', text: 't', confirmLabel: 'c', extra: 1 } }, ['items.0.confirm.extra: wrongType']],
     ['action variant', { kind: ItemKind.Action, id: 'a', label: 'a', variant: 'huge' }, ['items.0.variant: unknownValue']],
   ])('refuses an item with a bad %s', (_label, item, expected) => {
     expect(issuesOf(PanelSchema, menu([item]))).toEqual(expected)
@@ -138,14 +148,16 @@ describe('refused fields', () => {
 
   it.each([
     ['51 options', cycle({ options: options(CYCLE_MAX_OPTIONS + 1) }), ['items.0.options: tooMany']],
-    ['no option', cycle({ options: [] }), ['items.0.options: missing', 'items.0.value: unknownValue']],
-    ['no option as an empty table', cycle({ options: {} }), ['items.0.options: missing', 'items.0.value: unknownValue']],
+    ['no option', cycle({ options: [] }), ['items.0.options: missing']],
+    ['no option as an empty table', cycle({ options: {} }), ['items.0.options: missing']],
     ['value out of the options', cycle({ value: 'medium' }), ['items.0.value: unknownValue']],
     ['option label', cycle({ options: [{ id: 'low', label: longLabel }] }), ['items.0.options.0.label: tooLong']],
-    ['option identifier', cycle({ options: [{ id: 'Low', label: 'x' }] }), ['items.0.options.0.id: badIdentifier', 'items.0.value: unknownValue']],
+    ['option identifier', cycle({ options: [{ id: 'Low', label: 'x' }] }), ['items.0.options.0.id: badIdentifier']],
     ['duplicated option', cycle({ options: [{ id: 'low', label: 'x' }, { id: 'low', label: 'y' }] }), ['items.0.options.1: duplicateId']],
     ['maxLength 0', textField({ maxLength: 0 }), ['items.0.maxLength: outOfRange']],
     ['maxLength 501', textField({ maxLength: BEYOND_MAX_LENGTH }), ['items.0.maxLength: outOfRange']],
+    ['maxLength 0 with a value', textField({ maxLength: 0, value: 'a' }), ['items.0.maxLength: outOfRange']],
+    ['invalid maxLength with a minimum', textField({ maxLength: -3, rules: [{ kind: RuleKind.MinLength, min: 1 }] }), ['items.0.maxLength: outOfRange']],
     ['fractional maxLength', textField({ maxLength: 1.5 }), ['items.0.maxLength: wrongType']],
     ['infinite maxLength', textField({ maxLength: Infinity }), ['items.0.maxLength: wrongType', 'items.0.maxLength: outOfRange']],
     ['value beyond maxLength', textField({ maxLength: 3, value: 'abcd' }), ['items.0.value: tooLong']],
@@ -184,7 +196,6 @@ describe('FormResultSchema', () => {
     ['message', { outcome: FormOutcome.Rejected, message: longText }, ['message: tooLong']],
     ['field error', { outcome: FormOutcome.Rejected, fieldErrors: { name: longText } }, ['fieldErrors.name: tooLong']],
     ['field error key', { outcome: FormOutcome.Rejected, fieldErrors: { Name: 'x' } }, ['fieldErrors.Name: badIdentifier']],
-    ['accepted with errors', { outcome: FormOutcome.Accepted, message: 'x' }, ['message: wrongType']],
   ])('refuses %s', (_label, result, expected) => {
     expect(issuesOf(FormResultSchema, result)).toEqual(expected)
   })

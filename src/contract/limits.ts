@@ -26,3 +26,5 @@ export const PROMPT_HOLD_MIN_MS = 500
 export const PROMPT_HOLD_MAX_MS = 5000
 export const PROMPT_HOLD_DEFAULT_MS = 1200
 export const MAX_REPORTED_ERRORS = 20
+export const ERROR_PATH_MAX_LENGTH = 256
+export const ERROR_DETAIL_MAX_LENGTH = 1024

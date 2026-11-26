@@ -45,3 +45,9 @@ export function timeIt(task: () => void, passes: number): number {
   countFrom(passes).forEach(task)
   return (performance.now() - start) / passes
 }
+
+export function issueTypesOf(schema: v.GenericSchema, input: unknown): readonly string[] {
+  const result = v.safeParse(schema, input)
+  if (result.success) return []
+  return result.issues.map((issue) => `${(issue.path ?? []).map((step) => String(step.key)).join('.')}: ${issue.type}`)
+}

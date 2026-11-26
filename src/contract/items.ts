@@ -1,14 +1,25 @@
 import * as v from 'valibot'
 import { identifiedListOf, issuePath, listOf } from './collections'
-import { boundedText, DescriptionSchema, DisplayValueSchema, FlagSchema, IdentifierSchema, integerBetween, LabelSchema, oneOf } from './identifiers'
+import {
+  boundedText,
+  DescriptionSchema,
+  DisplayValueSchema,
+  FlagSchema,
+  IdentifierSchema,
+  integerBetween,
+  LabelSchema,
+  oneOf,
+  readonlyObject,
+  readonlyUnion,
+} from './identifiers'
 import { CYCLE_MAX_OPTIONS, FIELD_MAX_LENGTH_MAX, FIELD_MAX_LENGTH_MIN, FIELD_MAX_RULES } from './limits'
 import { RuleSchema } from './rules'
 import { ActionVariant, BadgeTone, ContractErrorCode, IconName, ItemKind, RuleKind } from './vocabularies'
 
-export const BadgeSchema = v.strictObject({ tone: oneOf(BadgeTone), label: LabelSchema }, ContractErrorCode.WrongType)
+export const BadgeSchema = readonlyObject({ tone: oneOf(BadgeTone), label: LabelSchema })
 export type Badge = v.InferOutput<typeof BadgeSchema>
 
-export const DisabledSchema = v.strictObject({ reason: DescriptionSchema }, ContractErrorCode.WrongType)
+export const DisabledSchema = readonlyObject({ reason: DescriptionSchema })
 export type Disabled = v.InferOutput<typeof DisabledSchema>
 
 export const ConfirmContentEntries = {
@@ -18,7 +29,7 @@ export const ConfirmContentEntries = {
   cancelLabel: v.exactOptional(LabelSchema),
   danger: v.exactOptional(FlagSchema),
 }
-export const ConfirmContentSchema = v.strictObject(ConfirmContentEntries, ContractErrorCode.WrongType)
+export const ConfirmContentSchema = readonlyObject(ConfirmContentEntries)
 export type ConfirmContent = v.InferOutput<typeof ConfirmContentSchema>
 
 const kindOf = <Kind extends ItemKind>(kind: Kind): v.LiteralSchema<Kind, ContractErrorCode> => v.literal(kind, ContractErrorCode.UnknownValue)
@@ -32,10 +43,10 @@ const commonEntries = {
 }
 const strict = ContractErrorCode.WrongType
 
-const CycleOptionSchema = v.strictObject({ id: IdentifierSchema, label: LabelSchema }, strict)
+const CycleOptionSchema = readonlyObject({ id: IdentifierSchema, label: LabelSchema })
 const OptionsSchema = v.pipe(identifiedListOf(CycleOptionSchema, CYCLE_MAX_OPTIONS), v.minLength(1, ContractErrorCode.Missing))
 
-const ActionItemSchema = v.strictObject(
+const ActionItemSchema = v.object(
   {
     ...commonEntries,
     kind: kindOf(ItemKind.Action),
@@ -45,11 +56,11 @@ const ActionItemSchema = v.strictObject(
   },
   strict,
 )
-const LinkItemSchema = v.strictObject({ ...commonEntries, kind: kindOf(ItemKind.Link), value: v.exactOptional(DisplayValueSchema), badge: v.exactOptional(BadgeSchema) }, strict)
-const InfoItemSchema = v.strictObject({ ...commonEntries, kind: kindOf(ItemKind.Info), value: DisplayValueSchema, badge: v.exactOptional(BadgeSchema) }, strict)
-const CycleItemSchema = v.strictObject({ ...commonEntries, kind: kindOf(ItemKind.Cycle), options: OptionsSchema, value: v.string(strict) }, strict)
-const ToggleItemSchema = v.strictObject({ ...commonEntries, kind: kindOf(ItemKind.Toggle), value: FlagSchema }, strict)
-const TextItemSchema = v.strictObject(
+const LinkItemSchema = v.object({ ...commonEntries, kind: kindOf(ItemKind.Link), value: v.exactOptional(DisplayValueSchema), badge: v.exactOptional(BadgeSchema) }, strict)
+const InfoItemSchema = v.object({ ...commonEntries, kind: kindOf(ItemKind.Info), value: DisplayValueSchema, badge: v.exactOptional(BadgeSchema) }, strict)
+const CycleItemSchema = v.object({ ...commonEntries, kind: kindOf(ItemKind.Cycle), options: OptionsSchema, value: v.string(strict) }, strict)
+const ToggleItemSchema = v.object({ ...commonEntries, kind: kindOf(ItemKind.Toggle), value: FlagSchema }, strict)
+const TextItemSchema = v.object(
   {
     ...commonEntries,
     kind: kindOf(ItemKind.Text),
@@ -60,7 +71,7 @@ const TextItemSchema = v.strictObject(
   },
   strict,
 )
-const SectionItemSchema = v.strictObject({ kind: kindOf(ItemKind.Section), id: IdentifierSchema, label: LabelSchema }, strict)
+const SectionItemSchema = v.object({ kind: kindOf(ItemKind.Section), id: IdentifierSchema, label: LabelSchema }, strict)
 
 const ItemVariantSchema = v.variant(
   'kind',
@@ -72,16 +83,16 @@ type TextShape = v.InferOutput<typeof TextItemSchema>
 type ItemIssueAdder = v.RawCheckAddIssue<ItemShape>
 
 function checkText(item: TextShape, addIssue: ItemIssueAdder): void {
-  if (item.value.length > item.maxLength && item.value.length <= FIELD_MAX_LENGTH_MAX) addIssue({ message: ContractErrorCode.TooLong, path: issuePath(item, ['value']) })
+  if (item.value.length > item.maxLength) addIssue({ message: ContractErrorCode.TooLong, path: issuePath(item, ['value']) })
   item.rules?.forEach((rule, index) => {
-    if (rule.kind === RuleKind.MinLength && rule.min > item.maxLength && rule.min <= FIELD_MAX_LENGTH_MAX) {
+    if (rule.kind === RuleKind.MinLength && rule.min > item.maxLength) {
       addIssue({ message: ContractErrorCode.OutOfRange, path: issuePath(item, ['rules', index, 'min']) })
     }
   })
 }
 
 function checkItem({ dataset, addIssue }: v.RawCheckContext<ItemShape>): void {
-  if (!dataset.typed) return
+  if (!dataset.typed || dataset.issues !== undefined) return
   const item = dataset.value
   if (item.kind === ItemKind.Cycle && !item.options.some((option) => option.id === item.value)) {
     addIssue({ message: ContractErrorCode.UnknownValue, path: issuePath(item, ['value']) })
@@ -89,5 +100,5 @@ function checkItem({ dataset, addIssue }: v.RawCheckContext<ItemShape>): void {
   if (item.kind === ItemKind.Text) checkText(item, addIssue)
 }
 
-export const ItemSchema = v.pipe(ItemVariantSchema, v.rawCheck<ItemShape>(checkItem))
+export const ItemSchema = readonlyUnion(v.pipe(ItemVariantSchema, v.rawCheck<ItemShape>(checkItem)))
 export type Item = v.InferOutput<typeof ItemSchema>
