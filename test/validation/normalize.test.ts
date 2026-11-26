@@ -63,11 +63,38 @@ describe('normalizePayload', () => {
     expect(errorsOf(normalizePayload({ extra: { deep: { handler: () => undefined } } }))).toEqual(['extra.deep.handler: functionNotAllowed'])
   })
 
-  it('reports functions in document order and at most 20 of them', () => {
+  it('reports functions breadth first and at most 20 of them', () => {
     const payload = { first: () => undefined, list: countFrom(MAX_REPORTED_ERRORS + EXTRA_FUNCTIONS).map(() => () => undefined) }
     const errors = errorsOf(normalizePayload(payload))
     expect(errors).toHaveLength(MAX_REPORTED_ERRORS)
     expect(errors.slice(0, FIRST_REPORTED)).toEqual(['first: functionNotAllowed', 'list.0: functionNotAllowed', 'list.1: functionNotAllowed'])
+    expect(errorsOf(normalizePayload({ outer: { deep: () => undefined }, flat: () => undefined }))).toEqual(['flat: functionNotAllowed', 'outer.deep: functionNotAllowed'])
+  })
+
+  it('refuses a container that is neither a plain object nor an array, with its path', () => {
+    class Point {
+      readonly x = 1
+    }
+    expect(errorsOf(normalizePayload({ map: new Map(), date: new Date(0), buffer: new ArrayBuffer(VIEW_LENGTH), point: new Point(), set: new Set() }))).toEqual([
+      'map: wrongType',
+      'date: wrongType',
+      'buffer: wrongType',
+      'point: wrongType',
+      'set: wrongType',
+    ])
+    expect(errorsOf(normalizePayload([new (class extends Array {})()]))).toEqual(['0: wrongType'])
+  })
+
+  it('refuses a buffer or a view at the root', () => {
+    expect(errorsOf(normalizePayload(new ArrayBuffer(VIEW_LENGTH)))).toEqual([': wrongType'])
+    expect(errorsOf(normalizePayload(new Uint8Array(VIEW_LENGTH)))).toEqual([': wrongType'])
+  })
+
+  it('accepts an object without prototype as a plain object', () => {
+    const bare = Object.assign(Object.create(null) as Record<string, unknown>, { id: 'a' })
+    const value = valueOf(normalizePayload({ bare }))
+    expect(value).toEqual({ bare: { id: 'a' } })
+    expect(Object.getPrototypeOf((value as Record<string, unknown>).bare)).toBe(Object.prototype)
   })
 
   it('refuses typed views and data views with their path', () => {

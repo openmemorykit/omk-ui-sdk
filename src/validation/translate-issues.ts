@@ -43,6 +43,13 @@ function errorOf(issue: Issue): ContractError {
   return code === ContractErrorCode.UnsupportedVersion ? contractError(code, path, ACCEPTED_VERSIONS) : contractError(code, path)
 }
 
+export function strictKeyErrors(issues: readonly v.BaseIssue<unknown>[]): readonly ContractError[] {
+  return issues
+    .filter(isUnknownKey)
+    .slice(0, MAX_REPORTED_ERRORS)
+    .map((issue) => contractError(ContractErrorCode.WrongType, joinPath(stepsOf(issue))))
+}
+
 export function translateIssues(issues: readonly v.BaseIssue<unknown>[]): TranslatedIssues {
   const errors: ContractError[] = []
   const errorPaths = new Set<string>()
