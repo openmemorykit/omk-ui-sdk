@@ -77,7 +77,9 @@ describe('validateContract: absent values and unknown fields', () => {
   })
 
   it('treats null as absent', () => {
-    const value = acceptedValue(validateContract(PanelSchema, menu([link('a', { icon: null })], { subtitle: null })))
+    const result = validateContract(PanelSchema, menu([link('a', { icon: null })], { subtitle: null }))
+    expect(unknownFieldsOf(result)).toEqual([])
+    const value = acceptedValue(result)
     expect(hasOwnKey(value, 'subtitle')).toBe(false)
     expect(hasOwnKey(value.items[0], 'icon')).toBe(false)
     expect(refusalOf(validateContract(PanelSchema, menu([], { version: null })))).toEqual(['version: missing'])
@@ -136,9 +138,20 @@ describe('validateContract: absent values and unknown fields', () => {
     expect(refusalOf(validateContract(PanelSchema, menu([], { extra: { handler: () => undefined } })))).toEqual(['extra.handler: functionNotAllowed'])
   })
 
-  it('refuses a strict unknown key in a schema that asks for it', () => {
+  it('refuses a strict unknown key in a schema that asks for it, with the real indices', () => {
     const StrictSchema = v.strictObject({ id: v.string() })
     expect(refusalOf(validateContract(StrictSchema, { id: 'a', foo: 1 }))).toEqual(['foo: wrongType'])
+    const StrictListSchema = v.array(StrictSchema)
+    expect(refusalOf(validateContract(StrictListSchema, [{ id: 'a', foo: 1 }, { id: 'b', foo: 2 }]))).toEqual(['0.foo: wrongType', '1.foo: wrongType'])
+  })
+
+  it('gives Missing to an undefined item and WrongType to a null item', () => {
+    expect(refusalOf(validateContract(PanelSchema, menu([undefined])))).toEqual(['items.0: missing'])
+    expect(refusalOf(validateContract(PanelSchema, menu([null])))).toEqual(['items.0: wrongType'])
+  })
+
+  it('refuses a container that is neither a plain object nor an array', () => {
+    expect(refusalOf(validateContract(PanelSchema, menu(new Map([[1, link('a')]]))))).toEqual(['items: wrongType'])
   })
 })
 

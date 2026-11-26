@@ -3,7 +3,7 @@ import * as v from 'valibot'
 import { ContractErrorCode, type ContractError } from '../contract'
 import { normalizePayload } from './normalize'
 import { contractError, PAYLOAD_MAX_BYTES, RefusalDetail, ROOT_PATH } from './payload-limits'
-import { translateIssues, type TranslatedIssues } from './translate-issues'
+import { strictKeyErrors, translateIssues } from './translate-issues'
 import { findUnknownFields } from './unknown-fields'
 
 export const ValidationStatus = { Accepted: 'accepted', Refused: 'refused' } as const
@@ -25,8 +25,9 @@ function sizeRefusal(value: unknown): ContractError | undefined {
   return bytes > PAYLOAD_MAX_BYTES ? contractError(ContractErrorCode.TooLarge, ROOT_PATH, RefusalDetail.Bytes) : undefined
 }
 
-function refusalErrors({ errors, unknownFields }: TranslatedIssues): readonly ContractError[] {
-  return errors.length > 0 ? errors : unknownFields.map((path) => contractError(ContractErrorCode.WrongType, path))
+function refusalErrors(issues: readonly v.BaseIssue<unknown>[]): readonly ContractError[] {
+  const { errors } = translateIssues(issues)
+  return errors.length > 0 ? errors : strictKeyErrors(issues)
 }
 
 export function validateContract<Schema extends v.GenericSchema>(schema: Schema, payload: unknown): ValidationResult<v.InferOutput<Schema>> {
@@ -35,6 +36,6 @@ export function validateContract<Schema extends v.GenericSchema>(schema: Schema,
   const oversized = sizeRefusal(normalized.value)
   if (oversized !== undefined) return refused([oversized])
   const parsed = v.safeParse(schema, normalized.value)
-  if (!parsed.success) return refused(refusalErrors(translateIssues(parsed.issues)))
+  if (!parsed.success) return refused(refusalErrors(parsed.issues))
   return { status: ValidationStatus.Accepted, value: parsed.output, unknownFields: findUnknownFields(normalized.value, parsed.output) }
 }

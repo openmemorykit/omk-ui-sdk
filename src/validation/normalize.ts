@@ -33,13 +33,19 @@ function shapeRefusal(payload: unknown): NormalizeResult | undefined {
   return tooLarge(verdict.refusal === ShapeRefusal.Depth ? RefusalDetail.Depth : RefusalDetail.Nodes)
 }
 
-function refusedCode(value: unknown): ContractErrorCode | undefined {
-  if (typeof value === 'function') return ContractErrorCode.FunctionNotAllowed
-  return ArrayBuffer.isView(value) ? ContractErrorCode.WrongType : undefined
-}
-
 function isContainer(value: unknown): value is object {
   return typeof value === 'object' && value !== null
+}
+
+function isPlainContainer(value: object): boolean {
+  const prototype = Object.getPrototypeOf(value) as object | null
+  if (Array.isArray(value)) return prototype === Array.prototype
+  return prototype === Object.prototype || prototype === null
+}
+
+function refusedCode(value: unknown): ContractErrorCode | undefined {
+  if (typeof value === 'function') return ContractErrorCode.FunctionNotAllowed
+  return isContainer(value) && !isPlainContainer(value) ? ContractErrorCode.WrongType : undefined
 }
 
 function shellOf(source: object): Container {
