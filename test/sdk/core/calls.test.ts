@@ -6,10 +6,12 @@ import {
   ContractVersion,
   KitExport,
   NotificationTone,
+  ReplyKind,
   PromptMode,
   type MenuPanel,
 } from '@openmemorykit/ui/contract'
-import { SdkWarningKind } from '@openmemorykit/ui/sdk/core'
+import { REPLY_QUEUE_MAX_LENGTH, SdkWarningKind } from '@openmemorykit/ui/sdk/core'
+import { countFrom } from '../../contract/helpers'
 import { setup, formPanel, menuPanel, radialEntry } from './fake-gateway'
 
 const CLOSE_PANEL_CALL_INDEX = 3
@@ -124,7 +126,7 @@ describe('handlers are registered only after Done', () => {
     const selected: string[] = []
     gateway.answerWith(KitExport.OpenPanel, () => REFUSED_BY_KIT)
     client.openMenu(menuPanel(), { onSelect: (itemId) => selected.push(itemId) })
-    gateway.emitReply({ kind: 'itemSelected', panelId: 'main', itemId: 'next' })
+    gateway.emitReply({ kind: ReplyKind.ItemSelected, panelId: 'main', itemId: 'next' })
     gateway.flushDeferred()
     expect(selected).toEqual([])
     expect(gateway.warnings.map((warning) => warning.kind)).toEqual([SdkWarningKind.UnknownTarget])
@@ -135,7 +137,7 @@ describe('handlers are registered only after Done', () => {
     const selected: string[] = []
     gateway.answerWith(KitExport.OpenPanel, () => 'garbage')
     client.openMenu(menuPanel(), { onSelect: (itemId) => selected.push(itemId) })
-    gateway.emitReply({ kind: 'itemSelected', panelId: 'main', itemId: 'next' })
+    gateway.emitReply({ kind: ReplyKind.ItemSelected, panelId: 'main', itemId: 'next' })
     gateway.flushDeferred()
     expect(selected).toEqual([])
   })
@@ -147,7 +149,7 @@ describe('confirm', () => {
   it('settles with the answer of the player', async () => {
     const { gateway, client } = setup()
     const yes = client.confirm(request)
-    gateway.emitReply({ kind: 'confirmAnswered', confirmId: 'sure', confirmed: true })
+    gateway.emitReply({ kind: ReplyKind.ConfirmAnswered, confirmId: 'sure', confirmed: true })
     gateway.flushDeferred()
     await expect(yes).resolves.toBe(true)
   })
@@ -166,20 +168,62 @@ describe('confirm', () => {
     expect(gateway.warnings.map((warning) => warning.kind)).toEqual([SdkWarningKind.CallRefused])
   })
 
-  it('settles the first promise to false when the same id is confirmed again', async () => {
+  it('settles the first promise to false when the same id is confirmed again while it waits', async () => {
     const { gateway, client } = setup()
     const first = client.confirm(request)
     const second = client.confirm(request)
-    gateway.emitReply({ kind: 'confirmAnswered', confirmId: 'sure', confirmed: true })
+    gateway.emitReply({ kind: ReplyKind.ConfirmAnswered, confirmId: 'sure', confirmed: true })
     gateway.flushDeferred()
     await expect(first).resolves.toBe(false)
     await expect(second).resolves.toBe(true)
   })
 
+  it('binds an answer to its own promise when the id is reused before delivery', async () => {
+    const { gateway, client } = setup()
+    const first = client.confirm(request)
+    gateway.emitReply({ kind: ReplyKind.ConfirmAnswered, confirmId: 'sure', confirmed: true })
+    const second = client.confirm(request)
+    gateway.emitReply({ kind: ReplyKind.ConfirmAnswered, confirmId: 'sure', confirmed: false })
+    gateway.flushDeferred()
+    await expect(first).resolves.toBe(true)
+    await expect(second).resolves.toBe(false)
+    expect(gateway.warnings).toEqual([])
+  })
+
+  it('does not lose an answer when the reply queue is saturated', async () => {
+    const { gateway, client } = setup()
+    const answer = client.confirm(request)
+    countFrom(REPLY_QUEUE_MAX_LENGTH).forEach(() => gateway.emitReply({ kind: ReplyKind.PromptCompleted, promptId: 'ghost' }))
+    gateway.emitReply({ kind: ReplyKind.ConfirmAnswered, confirmId: 'sure', confirmed: true })
+    expect(gateway.warnings).toEqual([])
+    gateway.flushDeferred()
+    await expect(answer).resolves.toBe(true)
+  })
+
+  it('settles in a deferred task, not inside the reply call', () => {
+    const { gateway, client } = setup()
+    void client.confirm(request)
+    gateway.emitReply({ kind: ReplyKind.ConfirmAnswered, confirmId: 'sure', confirmed: true })
+    expect(gateway.pendingTasks()).toBe(1)
+  })
+
   it('warns for an answer nobody waits for', () => {
     const { gateway } = setup()
-    gateway.emitReply({ kind: 'confirmAnswered', confirmId: 'ghost', confirmed: true })
+    gateway.emitReply({ kind: ReplyKind.ConfirmAnswered, confirmId: 'ghost', confirmed: true })
     gateway.flushDeferred()
     expect(gateway.warnings.map((warning) => warning.kind)).toEqual([SdkWarningKind.UnknownTarget])
+  })
+})
+
+describe('hidePrompt', () => {
+  it('keeps the prompt when the kit refuses to hide it', () => {
+    const { gateway, client } = setup()
+    let completed = 0
+    client.showPrompt({ version: ContractVersion.V1, id: 'press', label: 'Press', mode: PromptMode.Press }, () => (completed += 1))
+    gateway.answerWith(KitExport.HidePrompt, () => REFUSED_BY_KIT)
+    expect(client.hidePrompt('press')).toEqual(REFUSED_BY_KIT)
+    gateway.emitReply({ kind: ReplyKind.PromptCompleted, promptId: 'press' })
+    gateway.flushDeferred()
+    expect(completed).toBe(1)
   })
 })

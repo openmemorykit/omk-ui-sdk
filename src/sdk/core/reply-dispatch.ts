@@ -17,7 +17,8 @@ type Values = Readonly<Record<string, FieldValue>>
 
 const REJECTED_WITHOUT_DETAIL: FormResult = { outcome: FormOutcome.Rejected }
 
-export type ReplyDispatcher = (reply: Reply) => void
+export type QueuedReply = Exclude<Reply, { readonly kind: typeof ReplyKind.ConfirmAnswered }>
+export type ReplyDispatcher = (reply: QueuedReply) => void
 
 type Submitter = (entry: PanelEntry, panelId: string, submissionId: number, values: Values) => Promise<void>
 
@@ -85,10 +86,6 @@ export function createReplyDispatcher(gateway: KitGateway, table: HandlerTable, 
         return withPanel(reply.kind, reply.panelId, (entry) => entry.onChange?.(reply.itemId, reply.value))
       case ReplyKind.FormSubmitted:
         return submitted(reply.panelId, reply.submissionId, reply.values)
-      case ReplyKind.ConfirmAnswered: {
-        const settle = table.takeConfirm(reply.confirmId)
-        return settle === undefined ? unknownTarget(reply.kind, reply.confirmId) : settle(reply.confirmed)
-      }
       case ReplyKind.PanelClosed:
         return close(reply.panelId, reply.reason)
       case ReplyKind.RadialSelected: {

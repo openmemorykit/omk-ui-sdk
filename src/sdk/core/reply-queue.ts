@@ -7,9 +7,10 @@ export interface ReplyQueue<Item> {
 
 export function createReplyQueue<Item>(defer: (task: () => void) => void, deliver: (item: Item) => void): ReplyQueue<Item> {
   const pending: Item[] = []
+  let generation = 0
 
-  function deliverNext(): void {
-    const next = pending.shift()
+  function deliverNext(scheduledIn: number): void {
+    const next = scheduledIn === generation ? pending.shift() : undefined
     if (next !== undefined) deliver(next)
   }
 
@@ -17,9 +18,13 @@ export function createReplyQueue<Item>(defer: (task: () => void) => void, delive
     push: (item) => {
       if (pending.length >= REPLY_QUEUE_MAX_LENGTH) return false
       pending.push(item)
-      defer(deliverNext)
+      const scheduledIn = generation
+      defer(() => deliverNext(scheduledIn))
       return true
     },
-    clear: () => void (pending.length = 0),
+    clear: () => {
+      generation += 1
+      pending.length = 0
+    },
   }
 }

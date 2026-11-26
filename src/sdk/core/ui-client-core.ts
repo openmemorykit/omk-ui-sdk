@@ -11,6 +11,7 @@ import {
   PanelSchema,
   PromptSchema,
   RadialEntrySchema,
+  ReplyKind,
   ReplySchema,
   refusedCall,
   type CallResult,
@@ -46,11 +47,18 @@ function onDone(result: CallResult, register: () => void): CallResult {
   return result
 }
 
+function settleConfirm(gateway: KitGateway, table: HandlerTable, confirmId: string, confirmed: boolean): void {
+  const settle = table.takeConfirm(confirmId)
+  if (settle === undefined) gateway.warn({ kind: SdkWarningKind.UnknownTarget, detail: `${ReplyKind.ConfirmAnswered}:${confirmId}` })
+  else gateway.defer(() => settle(confirmed))
+}
+
 function connectKit(gateway: KitGateway, table: HandlerTable, caller: KitCaller): void {
   const queue = createReplyQueue((task) => gateway.defer(task), createReplyDispatcher(gateway, table, caller))
   gateway.onReply((raw) => {
     const result = validateContract(ReplySchema, raw)
     if (result.status !== ValidationStatus.Accepted) gateway.warn({ kind: SdkWarningKind.InvalidReply, detail: describeErrors(result.errors) })
+    else if (result.value.kind === ReplyKind.ConfirmAnswered) settleConfirm(gateway, table, result.value.confirmId, result.value.confirmed)
     else if (!queue.push(result.value)) gateway.warn({ kind: SdkWarningKind.InvalidReply, detail: QUEUE_FULL_DETAIL })
   })
   const restart = (): void => {

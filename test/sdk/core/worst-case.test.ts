@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ContractVersion, KitExport, MAX_REPORTED_ERRORS, ReplyKind } from '@openmemorykit/ui/contract'
+import { CallStatus, ContractVersion, NotificationTone, KitExport, MAX_REPORTED_ERRORS, ReplyKind } from '@openmemorykit/ui/contract'
 import { REPLY_QUEUE_MAX_LENGTH, SdkWarningKind } from '@openmemorykit/ui/sdk/core'
 import { countFrom } from '../../contract/helpers'
 import { nestedArrays } from '../../validation/helpers'
@@ -14,6 +14,7 @@ const MEDIUM = 30
 const SHALLOW = 18
 const HOSTILE_KEY_LENGTH = 300_000
 const DETAIL_MAX_LENGTH = 300
+const LONG_KEY_LENGTH = 100_000
 const LONG_TEXT_LENGTH = 500
 const OVERFLOW = 5
 const DRAIN_ROUNDS = 2
@@ -108,6 +109,15 @@ describe('hostile replies', () => {
     })
   })
 
+  it('cuts the detail of a warning built from a long hostile key', () => {
+    const { gateway } = setup()
+    const values = { [`v${'k'.repeat(LONG_KEY_LENGTH)}`]: 1 }
+    gateway.emitReply({ kind: ReplyKind.FormSubmitted, panelId: 'add', submissionId: 1, values })
+    expect(gateway.warnings).toHaveLength(1)
+    expect(gateway.warnings[0]?.detail.length).toBeLessThanOrEqual(DETAIL_MAX_LENGTH)
+    expect(gateway.warnings[0]?.detail.length).toBeLessThan(LONG_KEY_LENGTH)
+  })
+
   it('validates a large invalid form reply once, within a budget', () => {
     const { gateway } = setup()
     const values = Object.fromEntries(countFrom(BIG_VALUE_COUNT).map((index) => [`f${index}`, index]))
@@ -164,8 +174,8 @@ describe('hostile call results', () => {
   it('survives a result nested over 100 000 levels', () => {
     const { gateway, client } = setup()
     gateway.answerWith(KitExport.Notify, () => nestedArrays(DEEPEST, 'x'))
-    const result = client.notify({ version: ContractVersion.V1, tone: 'info', title: 'Hi' })
-    expect(result).toMatchObject({ status: 'refused', errors: [{ detail: 'callResult' }] })
+    const result = client.notify({ version: ContractVersion.V1, tone: NotificationTone.Info, title: 'Hi' })
+    expect(result).toMatchObject({ status: CallStatus.Refused, errors: [{ detail: 'callResult' }] })
     expect(gateway.warnings.map((warning) => warning.kind)).toEqual([SdkWarningKind.InvalidCallResult])
   })
 
@@ -173,7 +183,7 @@ describe('hostile call results', () => {
     const { client } = setup()
     const items = countFrom(MAX_REPORTED_ERRORS * HOSTILE_ERRORS_FACTOR).map(() => ({ kind: 'nope' }))
     const result = client.openMenu({ ...menuPanel(), items } as never, {})
-    expect(result).toMatchObject({ status: 'refused' })
+    expect(result).toMatchObject({ status: CallStatus.Refused })
     expect('errors' in result && result.errors.length).toBeLessThanOrEqual(MAX_REPORTED_ERRORS)
   })
 })

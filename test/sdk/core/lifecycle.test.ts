@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { CallStatus, CloseReason, ContractVersion, KitExport, ReplyKind } from '@openmemorykit/ui/contract'
+import { CallStatus, CloseReason, ContractVersion, KitExport, PromptMode, ReplyKind } from '@openmemorykit/ui/contract'
+import { SdkWarningKind } from '@openmemorykit/ui/sdk/core'
 import { setup, type FakeGateway, menuPanel, radialEntry } from './fake-gateway'
 
 const INITIAL_REGISTRATIONS = 2
@@ -57,11 +58,26 @@ describe.each([
   it('forgets prompts', () => {
     const { gateway, client } = setup()
     let completed = 0
-    client.showPrompt({ version: ContractVersion.V1, id: 'press', label: 'Press', mode: 'press' }, () => (completed += 1))
+    client.showPrompt({ version: ContractVersion.V1, id: 'press', label: 'Press', mode: PromptMode.Press }, () => (completed += 1))
     trigger(gateway)
     gateway.emitReply({ kind: ReplyKind.PromptCompleted, promptId: 'press' })
     gateway.flushDeferred()
     expect(completed).toBe(0)
+  })
+})
+
+describe('replies scheduled before a restart', () => {
+  it('are not delivered after it, even when a new panel is already registered', () => {
+    const { gateway, client } = setup()
+    const trace: string[] = []
+    client.openMenu(menuPanel('a'), { onSelect: (itemId) => trace.push(`a.select:${itemId}`), onClose: (reason) => trace.push(`a.close:${reason}`) })
+    gateway.emitReply({ kind: ReplyKind.ItemSelected, panelId: 'a', itemId: 'old' })
+    gateway.emitStopped()
+    gateway.emitReady()
+    client.openMenu(menuPanel('b'), { onSelect: (itemId) => trace.push(`b.select:${itemId}`) })
+    gateway.emitReply({ kind: ReplyKind.ItemSelected, panelId: 'b', itemId: 'new' })
+    gateway.flushDeferred()
+    expect(trace).toEqual([`a.close:${CloseReason.KitStopped}`, 'b.select:new'])
   })
 })
 
@@ -122,6 +138,6 @@ describe('radial entries', () => {
     client.addRadialEntry(radialEntry('one'), () => undefined)
     gateway.answerWith(KitExport.AddRadialEntry, () => ({ status: CallStatus.Refused, errors: [] }))
     gateway.emitReady()
-    expect(gateway.warnings.map((warning) => warning.kind)).toEqual(['callRefused'])
+    expect(gateway.warnings.map((warning) => warning.kind)).toEqual([SdkWarningKind.CallRefused])
   })
 })
