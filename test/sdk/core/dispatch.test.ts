@@ -85,6 +85,7 @@ describe('distribution', () => {
     const reopen = (): void => void client.openMenu(menuPanel(), { onSelect: (itemId) => selected.push(itemId) })
     client.openMenu(menuPanel(), { onClose: reopen })
     gateway.emitReply({ kind: ReplyKind.PanelClosed, panelId: 'main', reason: CloseReason.Back })
+    gateway.flushDeferred()
     gateway.emitReply({ kind: ReplyKind.ItemSelected, panelId: 'main', itemId: 'x' })
     gateway.flushDeferred()
     expect(selected).toEqual(['x'])

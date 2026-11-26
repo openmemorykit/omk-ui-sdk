@@ -15,6 +15,7 @@ export interface RadialRegistration {
 export interface HandlerTable {
   addPanel(panelId: string, entry: PanelEntry): PanelEntry | undefined
   claimPanel(panelId: string): Claim<PanelEntry>
+  peekPanel(panelId: string): Claim<PanelEntry>
   hasPanel(panelId: string, entry: PanelEntry): boolean
   panel(panelId: string): PanelEntry | undefined
   removePanel(panelId: string, entry: PanelEntry): void
@@ -39,6 +40,7 @@ export function createHandlerTable(): HandlerTable {
   return {
     addPanel: (panelId, entry) => panels.add(panelId, entry),
     claimPanel: (panelId) => panels.claim(panelId),
+    peekPanel: (panelId) => panels.peek(panelId),
     hasPanel: (panelId, entry) => panels.has(panelId, entry),
     panel: (panelId) => panels.oldest(panelId),
     removePanel: (panelId, entry) => panels.remove(panelId, entry),

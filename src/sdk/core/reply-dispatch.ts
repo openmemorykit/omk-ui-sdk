@@ -19,7 +19,11 @@ type Values = Readonly<Record<string, FieldValue>>
 const REJECTED_WITHOUT_DETAIL: FormResult = { outcome: FormOutcome.Rejected }
 
 export type QueuedReply = Exclude<Reply, { readonly kind: typeof ReplyKind.ConfirmAnswered | typeof ReplyKind.PanelClosed }>
-export type ReplyDispatcher = (reply: QueuedReply) => void
+export interface QueueItem {
+  readonly reply: QueuedReply
+  readonly target: PanelEntry | undefined
+}
+export type ReplyDispatcher = (item: QueueItem) => void
 
 type Submitter = (entry: PanelEntry, panelId: string, submissionId: number, values: Values) => Promise<void>
 
@@ -39,45 +43,37 @@ function createSubmitter(gateway: KitGateway, table: HandlerTable, caller: KitCa
 
   return async (entry, panelId, submissionId, values) => {
     const result = await settledResult(entry, panelId, values)
-    if (table.panel(panelId) !== entry) return
+    if (!table.hasPanel(panelId, entry)) return
     if (!isDone(caller(KitExport.ResolveForm, [panelId, submissionId, result]))) gateway.warn({ kind: SdkWarningKind.CallRefused, detail: KitExport.ResolveForm })
   }
 }
 
-interface PanelActions {
-  readonly withPanel: (kind: string, panelId: string, use: (entry: PanelEntry) => void) => void
-  readonly submitted: (panelId: string, submissionId: number, values: Values) => void
-}
+type PanelUse = (entry: PanelEntry) => void
 
-function createPanelActions(table: HandlerTable, submit: Submitter, unknownTarget: (kind: string, id: string) => void): PanelActions {
-  function withPanel(kind: string, panelId: string, use: (entry: PanelEntry) => void): void {
-    const entry = table.panel(panelId)
-    if (entry === undefined) unknownTarget(kind, panelId)
-    else use(entry)
-  }
-
-  return {
-    withPanel,
-    submitted: (panelId, submissionId, values) =>
-      withPanel(ReplyKind.FormSubmitted, panelId, (entry) => {
-        if (entry.onSubmit === undefined) unknownTarget(ReplyKind.FormSubmitted, panelId)
-        else void submit(entry, panelId, submissionId, values)
-      }),
+function createPanelActions(table: HandlerTable, submit: Submitter, unknownTarget: (kind: string, id: string) => void): (item: QueueItem, panelId: string, use: PanelUse) => void {
+  return ({ reply, target }, panelId, use) => {
+    if (target !== undefined && table.hasPanel(panelId, target)) use(target)
+    else unknownTarget(reply.kind, panelId)
   }
 }
 
 export function createReplyDispatcher(gateway: KitGateway, table: HandlerTable, caller: KitCaller): ReplyDispatcher {
   const unknownTarget = (kind: string, id: string): void => gateway.warn({ kind: SdkWarningKind.UnknownTarget, detail: `${kind}:${id}` })
-  const { withPanel, submitted } = createPanelActions(table, createSubmitter(gateway, table, caller), unknownTarget)
+  const submit = createSubmitter(gateway, table, caller)
+  const withTarget = createPanelActions(table, submit, unknownTarget)
 
-  return (reply) => {
+  return (item) => {
+    const { reply } = item
     switch (reply.kind) {
       case ReplyKind.ItemSelected:
-        return withPanel(reply.kind, reply.panelId, (entry) => entry.onSelect?.(reply.itemId))
+        return withTarget(item, reply.panelId, (entry) => entry.onSelect?.(reply.itemId))
       case ReplyKind.ValueChanged:
-        return withPanel(reply.kind, reply.panelId, (entry) => entry.onChange?.(reply.itemId, reply.value))
+        return withTarget(item, reply.panelId, (entry) => entry.onChange?.(reply.itemId, reply.value))
       case ReplyKind.FormSubmitted:
-        return submitted(reply.panelId, reply.submissionId, reply.values)
+        return withTarget(item, reply.panelId, (entry) => {
+          if (entry.onSubmit === undefined) unknownTarget(reply.kind, reply.panelId)
+          else void submit(entry, reply.panelId, reply.submissionId, reply.values)
+        })
       case ReplyKind.RadialSelected: {
         const registration = table.radial(reply.entryId)
         return registration === undefined ? unknownTarget(reply.kind, reply.entryId) : registration.onSelect(reply.childId)
@@ -88,6 +84,14 @@ export function createReplyDispatcher(gateway: KitGateway, table: HandlerTable, 
       }
     }
   }
+}
+
+export function bindOnReception(gateway: KitGateway, table: HandlerTable, reply: QueuedReply): QueueItem | undefined {
+  if (reply.kind !== ReplyKind.ItemSelected && reply.kind !== ReplyKind.ValueChanged && reply.kind !== ReplyKind.FormSubmitted) return { reply, target: undefined }
+  const found = table.peekPanel(reply.panelId)
+  if (found.kind !== ClaimKind.Evicted) return { reply, target: found.kind === ClaimKind.Claimed ? found.entry : undefined }
+  gateway.warn({ kind: SdkWarningKind.UnknownTarget, detail: `${reply.kind}:${reply.panelId}` })
+  return undefined
 }
 
 export function closeOnReception(gateway: KitGateway, table: HandlerTable, panelId: string, reason: CloseReason): void {

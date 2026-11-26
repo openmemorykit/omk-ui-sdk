@@ -20,8 +20,8 @@ import { validateContract, ValidationStatus } from '../../validation'
 import { createHandlerTable, type HandlerTable, type PanelEntry } from './handler-table'
 import { createKitCaller, describeErrors, isDone, type KitCaller } from './kit-caller'
 import { SdkWarningKind, type KitGateway } from './kit-gateway'
-import { closeOnReception, createReplyDispatcher } from './reply-dispatch'
-import { createReplyQueue } from './reply-queue'
+import { bindOnReception, closeOnReception, createReplyDispatcher, type QueueItem, type QueuedReply } from './reply-dispatch'
+import { createReplyQueue, type ReplyQueue } from './reply-queue'
 import type { UiClient } from './ui-client'
 
 const QUEUE_FULL_DETAIL = 'queueFull'
@@ -57,7 +57,12 @@ function registerInstance(gateway: KitGateway, table: HandlerTable, panelId: str
   const evicted = table.addPanel(panelId, entry)
   if (evicted === undefined) return
   gateway.warn({ kind: SdkWarningKind.UnknownTarget, detail: `${PANEL_INSTANCES_DETAIL}:${panelId}` })
-  gateway.defer(() => evicted.onClose?.(CloseReason.Discarded))
+  gateway.defer(() => evicted.onClose?.(CloseReason.ClosedByOwner))
+}
+
+function enqueue(gateway: KitGateway, table: HandlerTable, queue: ReplyQueue<QueueItem>, reply: QueuedReply): void {
+  const item = bindOnReception(gateway, table, reply)
+  if (item !== undefined && !queue.push(item)) gateway.warn({ kind: SdkWarningKind.InvalidReply, detail: QUEUE_FULL_DETAIL })
 }
 
 function connectKit(gateway: KitGateway, table: HandlerTable, caller: KitCaller): void {
@@ -67,7 +72,7 @@ function connectKit(gateway: KitGateway, table: HandlerTable, caller: KitCaller)
     if (result.status !== ValidationStatus.Accepted) gateway.warn({ kind: SdkWarningKind.InvalidReply, detail: describeErrors(result.errors) })
     else if (result.value.kind === ReplyKind.ConfirmAnswered) settleConfirm(gateway, table, result.value.confirmId, result.value.confirmed)
     else if (result.value.kind === ReplyKind.PanelClosed) closeOnReception(gateway, table, result.value.panelId, result.value.reason)
-    else if (!queue.push(result.value)) gateway.warn({ kind: SdkWarningKind.InvalidReply, detail: QUEUE_FULL_DETAIL })
+    else enqueue(gateway, table, queue, result.value)
   })
   const restart = (): void => {
     queue.clear()
