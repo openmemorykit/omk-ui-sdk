@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { CallStatus, CloseReason, FormOutcome, KitExport, ReplyKind, type FormResult } from '@openmemorykit/ui/contract'
-import { PANEL_INSTANCES_MAX, SdkWarningKind } from '@openmemorykit/ui/sdk/core'
+import { PANEL_INSTANCES_MAX, REPLY_QUEUE_MAX_LENGTH, SdkWarningKind } from '@openmemorykit/ui/sdk/core'
 import { countFrom } from '../../contract/helpers'
 import { formPanel, menuPanel, setup } from './fake-gateway'
 
@@ -51,14 +51,58 @@ describe('several instances of one panel id', () => {
     expect(gateway.warnings.map((warning) => warning.kind)).toEqual([SdkWarningKind.UnknownTarget])
   })
 
-  it('bounds the instances kept for one panel id and warns when it evicts', () => {
+  it('closes the evicted instance at once and matches the next PanelClosed replies to the live instances', () => {
     const { gateway, client } = setup()
-    const closed: number[] = []
-    countFrom(PANEL_INSTANCES_MAX + 1).forEach((index) => client.openMenu(menuPanel('shop'), { onClose: () => closed.push(index) }))
+    const trace: string[] = []
+    const open = (index: number): void =>
+      void client.openMenu(menuPanel('shop'), {
+        onSelect: (itemId) => trace.push(`${index}.select:${itemId}`),
+        onClose: (reason) => trace.push(`${index}.close:${reason}`),
+      })
+    const closeOne = (): void => gateway.emitReply({ kind: ReplyKind.PanelClosed, panelId: 'shop', reason: CloseReason.ClosedByOwner })
+    countFrom(PANEL_INSTANCES_MAX + 1).forEach(open)
     expect(gateway.warnings.map((warning) => warning.kind)).toEqual([SdkWarningKind.UnknownTarget])
+    gateway.flushDeferred()
+    expect(trace).toEqual([`0.close:${CloseReason.Discarded}`])
+    countFrom(PANEL_INSTANCES_MAX).forEach(closeOne)
+    gateway.emitReply({ kind: ReplyKind.ItemSelected, panelId: 'shop', itemId: 'next' })
+    gateway.flushDeferred()
+    expect(trace.slice(1)).toEqual([...countFrom(PANEL_INSTANCES_MAX - 1).map((index) => `${index + 1}.close:${CloseReason.ClosedByOwner}`), `${PANEL_INSTANCES_MAX}.select:next`])
+    closeOne()
+    gateway.flushDeferred()
+    expect(trace.at(-1)).toBe(`${PANEL_INSTANCES_MAX}.close:${CloseReason.ClosedByOwner}`)
+    expect(gateway.warnings).toHaveLength(1)
+  })
+
+  it('forgets the evicted count on restart', () => {
+    const { gateway, client } = setup()
+    countFrom(PANEL_INSTANCES_MAX + 1).forEach(() => client.openMenu(menuPanel('shop'), {}))
+    gateway.emitStopped()
+    const closed: string[] = []
+    client.openMenu(menuPanel('shop'), { onClose: (reason) => closed.push(reason) })
     gateway.emitReply({ kind: ReplyKind.PanelClosed, panelId: 'shop', reason: CloseReason.Back })
     gateway.flushDeferred()
-    expect(closed).toEqual([1])
+    expect(closed).toEqual([CloseReason.Back])
+  })
+
+  it('closes the instance when PanelClosed arrives with a saturated reply queue', () => {
+    const { gateway, client } = setup()
+    const closed: string[] = []
+    client.openMenu(menuPanel('shop'), { onClose: (reason) => closed.push(reason) })
+    countFrom(REPLY_QUEUE_MAX_LENGTH).forEach(() => gateway.emitReply({ kind: ReplyKind.PromptCompleted, promptId: 'ghost' }))
+    gateway.emitReply({ kind: ReplyKind.PanelClosed, panelId: 'shop', reason: CloseReason.Back })
+    gateway.flushDeferred()
+    expect(closed).toEqual([CloseReason.Back])
+  })
+
+  it('delivers the replies received before a PanelClosed to the instance it closes', () => {
+    const { gateway, client } = setup()
+    const trace: string[] = []
+    client.openMenu(menuPanel('shop'), { onSelect: (itemId) => trace.push(`select:${itemId}`), onClose: (reason) => trace.push(`close:${reason}`) })
+    gateway.emitReply({ kind: ReplyKind.ItemSelected, panelId: 'shop', itemId: 'last' })
+    gateway.emitReply({ kind: ReplyKind.PanelClosed, panelId: 'shop', reason: CloseReason.Back })
+    gateway.flushDeferred()
+    expect(trace).toEqual(['select:last', `close:${CloseReason.Back}`])
   })
 
   it('sends the submission only while its own instance is the oldest', async () => {

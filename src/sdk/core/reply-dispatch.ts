@@ -10,6 +10,7 @@ import {
 } from '../../contract'
 import { validateContract, ValidationStatus } from '../../validation'
 import type { HandlerTable, PanelEntry } from './handler-table'
+import { ClaimKind } from './panel-instances'
 import { isDone, type KitCaller } from './kit-caller'
 import { SdkWarningKind, type KitGateway } from './kit-gateway'
 
@@ -17,7 +18,7 @@ type Values = Readonly<Record<string, FieldValue>>
 
 const REJECTED_WITHOUT_DETAIL: FormResult = { outcome: FormOutcome.Rejected }
 
-export type QueuedReply = Exclude<Reply, { readonly kind: typeof ReplyKind.ConfirmAnswered }>
+export type QueuedReply = Exclude<Reply, { readonly kind: typeof ReplyKind.ConfirmAnswered | typeof ReplyKind.PanelClosed }>
 export type ReplyDispatcher = (reply: QueuedReply) => void
 
 type Submitter = (entry: PanelEntry, panelId: string, submissionId: number, values: Values) => Promise<void>
@@ -45,7 +46,6 @@ function createSubmitter(gateway: KitGateway, table: HandlerTable, caller: KitCa
 
 interface PanelActions {
   readonly withPanel: (kind: string, panelId: string, use: (entry: PanelEntry) => void) => void
-  readonly close: (panelId: string, reason: CloseReason) => void
   readonly submitted: (panelId: string, submissionId: number, values: Values) => void
 }
 
@@ -58,14 +58,6 @@ function createPanelActions(table: HandlerTable, submit: Submitter, unknownTarge
 
   return {
     withPanel,
-    close: (panelId, reason) =>
-      withPanel(ReplyKind.PanelClosed, panelId, (entry) => {
-        try {
-          entry.onClose?.(reason)
-        } finally {
-          table.removePanel(panelId, entry)
-        }
-      }),
     submitted: (panelId, submissionId, values) =>
       withPanel(ReplyKind.FormSubmitted, panelId, (entry) => {
         if (entry.onSubmit === undefined) unknownTarget(ReplyKind.FormSubmitted, panelId)
@@ -76,7 +68,7 @@ function createPanelActions(table: HandlerTable, submit: Submitter, unknownTarge
 
 export function createReplyDispatcher(gateway: KitGateway, table: HandlerTable, caller: KitCaller): ReplyDispatcher {
   const unknownTarget = (kind: string, id: string): void => gateway.warn({ kind: SdkWarningKind.UnknownTarget, detail: `${kind}:${id}` })
-  const { withPanel, close, submitted } = createPanelActions(table, createSubmitter(gateway, table, caller), unknownTarget)
+  const { withPanel, submitted } = createPanelActions(table, createSubmitter(gateway, table, caller), unknownTarget)
 
   return (reply) => {
     switch (reply.kind) {
@@ -86,8 +78,6 @@ export function createReplyDispatcher(gateway: KitGateway, table: HandlerTable, 
         return withPanel(reply.kind, reply.panelId, (entry) => entry.onChange?.(reply.itemId, reply.value))
       case ReplyKind.FormSubmitted:
         return submitted(reply.panelId, reply.submissionId, reply.values)
-      case ReplyKind.PanelClosed:
-        return close(reply.panelId, reply.reason)
       case ReplyKind.RadialSelected: {
         const registration = table.radial(reply.entryId)
         return registration === undefined ? unknownTarget(reply.kind, reply.entryId) : registration.onSelect(reply.childId)
@@ -98,4 +88,22 @@ export function createReplyDispatcher(gateway: KitGateway, table: HandlerTable, 
       }
     }
   }
+}
+
+export function closeOnReception(gateway: KitGateway, table: HandlerTable, panelId: string, reason: CloseReason): void {
+  const claim = table.claimPanel(panelId)
+  if (claim.kind === ClaimKind.Evicted) return
+  if (claim.kind === ClaimKind.Missing) {
+    gateway.warn({ kind: SdkWarningKind.UnknownTarget, detail: `${ReplyKind.PanelClosed}:${panelId}` })
+    return
+  }
+  const { entry } = claim
+  gateway.defer(() => {
+    if (!table.hasPanel(panelId, entry)) return
+    try {
+      entry.onClose?.(reason)
+    } finally {
+      table.removePanel(panelId, entry)
+    }
+  })
 }

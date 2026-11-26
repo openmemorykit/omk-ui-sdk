@@ -1,6 +1,6 @@
 import type { CloseReason, RadialEntry } from '../../contract'
 import { createKeyedStore } from './keyed-store'
-import { createPanelInstances } from './panel-instances'
+import { createPanelInstances, type Claim } from './panel-instances'
 import type { FormHandlers, PanelHandlers } from './kit-gateway'
 
 export interface PanelEntry extends PanelHandlers {
@@ -13,7 +13,9 @@ export interface RadialRegistration {
 }
 
 export interface HandlerTable {
-  addPanel(panelId: string, entry: PanelEntry): boolean
+  addPanel(panelId: string, entry: PanelEntry): PanelEntry | undefined
+  claimPanel(panelId: string): Claim<PanelEntry>
+  hasPanel(panelId: string, entry: PanelEntry): boolean
   panel(panelId: string): PanelEntry | undefined
   removePanel(panelId: string, entry: PanelEntry): void
   addConfirm(confirmId: string, settle: (confirmed: boolean) => void): void
@@ -36,6 +38,8 @@ export function createHandlerTable(): HandlerTable {
 
   return {
     addPanel: (panelId, entry) => panels.add(panelId, entry),
+    claimPanel: (panelId) => panels.claim(panelId),
+    hasPanel: (panelId, entry) => panels.has(panelId, entry),
     panel: (panelId) => panels.oldest(panelId),
     removePanel: (panelId, entry) => panels.remove(panelId, entry),
     addConfirm: (confirmId, settle) => {

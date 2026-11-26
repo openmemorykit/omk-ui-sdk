@@ -20,7 +20,7 @@ import { validateContract, ValidationStatus } from '../../validation'
 import { createHandlerTable, type HandlerTable, type PanelEntry } from './handler-table'
 import { createKitCaller, describeErrors, isDone, type KitCaller } from './kit-caller'
 import { SdkWarningKind, type KitGateway } from './kit-gateway'
-import { createReplyDispatcher } from './reply-dispatch'
+import { closeOnReception, createReplyDispatcher } from './reply-dispatch'
 import { createReplyQueue } from './reply-queue'
 import type { UiClient } from './ui-client'
 
@@ -53,12 +53,20 @@ function settleConfirm(gateway: KitGateway, table: HandlerTable, confirmId: stri
   else gateway.defer(() => settle(confirmed))
 }
 
+function registerInstance(gateway: KitGateway, table: HandlerTable, panelId: string, entry: PanelEntry): void {
+  const evicted = table.addPanel(panelId, entry)
+  if (evicted === undefined) return
+  gateway.warn({ kind: SdkWarningKind.UnknownTarget, detail: `${PANEL_INSTANCES_DETAIL}:${panelId}` })
+  gateway.defer(() => evicted.onClose?.(CloseReason.Discarded))
+}
+
 function connectKit(gateway: KitGateway, table: HandlerTable, caller: KitCaller): void {
   const queue = createReplyQueue((task) => gateway.defer(task), createReplyDispatcher(gateway, table, caller))
   gateway.onReply((raw) => {
     const result = validateContract(ReplySchema, raw)
     if (result.status !== ValidationStatus.Accepted) gateway.warn({ kind: SdkWarningKind.InvalidReply, detail: describeErrors(result.errors) })
     else if (result.value.kind === ReplyKind.ConfirmAnswered) settleConfirm(gateway, table, result.value.confirmId, result.value.confirmed)
+    else if (result.value.kind === ReplyKind.PanelClosed) closeOnReception(gateway, table, result.value.panelId, result.value.reason)
     else if (!queue.push(result.value)) gateway.warn({ kind: SdkWarningKind.InvalidReply, detail: QUEUE_FULL_DETAIL })
   })
   const restart = (): void => {
@@ -78,9 +86,7 @@ export function createUiClientCore(gateway: KitGateway): UiClient {
   const table = createHandlerTable()
   const caller: KitCaller = createKitCaller(gateway)
   connectKit(gateway, table, caller)
-  const registerPanel = (panelId: string, entry: PanelEntry): void => {
-    if (table.addPanel(panelId, entry)) gateway.warn({ kind: SdkWarningKind.UnknownTarget, detail: `${PANEL_INSTANCES_DETAIL}:${panelId}` })
-  }
+  const registerPanel = (panelId: string, entry: PanelEntry): void => registerInstance(gateway, table, panelId, entry)
 
   return {
     openMenu: (panel, handlers) =>
