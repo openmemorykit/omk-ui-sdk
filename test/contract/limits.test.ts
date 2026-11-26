@@ -5,6 +5,8 @@ import {
   ContractErrorCode,
   ContractVersion,
   FieldValueSchema,
+  FormOutcome,
+  FormResultSchema,
   IdentifierSchema,
   NotificationSchema,
   NotificationTone,
@@ -113,6 +115,9 @@ describe('unknown and forbidden keys', () => {
     const submitted = { kind: ReplyKind.FormSubmitted, panelId: 'add', submissionId: 1 }
     expect(issuesOf(ReplySchema, { ...submitted, values: { constructor: 'x' } })).toEqual(['values.constructor: badIdentifier'])
     expect(issuesOf(ReplySchema, { ...submitted, values: { prototype: 'x' } })).toEqual(['values.prototype: badIdentifier'])
+    const ownProto: unknown = JSON.parse('{"__proto__":"x","a":"y"}')
+    expect(issuesOf(ReplySchema, { ...submitted, values: ownProto })).toEqual(['values.__proto__: badIdentifier'])
+    expect(issuesOf(FormResultSchema, { outcome: FormOutcome.Rejected, fieldErrors: ownProto })).toEqual(['fieldErrors.__proto__: badIdentifier'])
     expect(issuesOf(PanelSchema, menu([link('constructor')]))).toEqual(['items.0.id: badIdentifier'])
   })
 })

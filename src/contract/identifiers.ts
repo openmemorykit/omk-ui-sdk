@@ -3,7 +3,7 @@ import * as v from 'valibot'
 import { IDENTIFIER_PATTERN, LABEL_MAX_LENGTH, TEXT_MAX_LENGTH, VALUE_MAX_LENGTH } from './limits'
 import { ContractErrorCode, ContractVersion } from './vocabularies'
 
-export const RESERVED_NAMES = ['constructor', 'prototype'] as const
+export const RESERVED_NAMES = ['constructor', 'prototype', '__proto__'] as const
 
 export const IdentifierSchema = v.pipe(
   v.string(ContractErrorCode.WrongType),
