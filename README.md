@@ -18,13 +18,11 @@ Exports: `@openmemorykit/ui/contract`, `/validation`, `/sdk/core`, all served as
 
 ## Commands
 
-Node and npm are not required on the host. Run everything in Docker. npm needs `git` to fetch the `omk-core` dependency, and the `node:22-alpine` image does not ship it:
+Node and npm are not required on the host. Run everything in Docker. npm needs `git` to fetch the `omk-core` dependency (a tagged GitHub dependency), so use the `node:22` image, which ships it. `--user` keeps `node_modules` owned by you instead of root:
 
 ```sh
-docker run --rm -v "$PWD":/app -w /app -e HOME=/tmp node:22-alpine sh -c 'apk add --no-cache git && npx -y npm@11.21.3 ci && npm run check'
+docker run --rm --user $(id -u):$(id -g) -v "$PWD":/app -w /app -e HOME=/tmp node:22 sh -c 'npx -y npm@11.21.3 ci && npm run check'
 ```
-
-Or step by step inside the container: `apk add --no-cache git`, `npx -y npm@11.21.3 ci`, then `npm run check` (lint, typecheck, tests with coverage).
 
 ## Dependencies on other OMK repositories
 
@@ -56,13 +54,11 @@ Exports : `@openmemorykit/ui/contract`, `/validation`, `/sdk/core`, tous servis 
 
 ## Commandes
 
-Node et npm ne sont pas nécessaires sur la machine hôte. Tout se lance dans Docker. npm a besoin de `git` pour récupérer la dépendance `omk-core`, et l'image `node:22-alpine` n'en contient pas :
+Node et npm ne sont pas nécessaires sur la machine hôte. Tout se lance dans Docker. npm a besoin de `git` pour récupérer la dépendance `omk-core` (dépendance GitHub étiquetée), donc on utilise l'image `node:22`, qui l'inclut. `--user` laisse `node_modules` à ton utilisateur plutôt qu'à root :
 
 ```sh
-docker run --rm -v "$PWD":/app -w /app -e HOME=/tmp node:22-alpine sh -c 'apk add --no-cache git && npx -y npm@11.21.3 ci && npm run check'
+docker run --rm --user $(id -u):$(id -g) -v "$PWD":/app -w /app -e HOME=/tmp node:22 sh -c 'npx -y npm@11.21.3 ci && npm run check'
 ```
-
-Ou pas à pas dans le conteneur : `apk add --no-cache git`, `npx -y npm@11.21.3 ci`, puis `npm run check` (lint, types, tests avec couverture).
 
 ## Dépendances vers les autres dépôts OMK
 
