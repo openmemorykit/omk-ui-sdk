@@ -4,7 +4,7 @@ UI contract, validation and pure SDK core of OMK, an open source FiveM suite wri
 
 ## Status
 
-Version 0.1.0. Nothing is usable in game yet. Not published to npm: other OMK repositories depend on it through a Git tag.
+Version 0.2.0. Nothing is usable in game yet. Not published to npm: other OMK repositories depend on it through a Git tag.
 
 ## Layout
 
@@ -26,7 +26,7 @@ docker run --rm --user $(id -u):$(id -g) -v "$PWD":/app -w /app -e HOME=/tmp nod
 
 ## Dependencies on other OMK repositories
 
-- `omk-core`, pinned to the `v0.1.0` tag (`@openmemorykit/core`).
+- `omk-core`, pinned to the `v0.2.0` tag (`@openmemorykit/core`).
 
 ## License
 
@@ -40,7 +40,7 @@ Contrat d'interface, validation et coeur pur du SDK d'OMK, une suite FiveM open 
 
 ## État
 
-Version 0.1.0. Rien n'est encore utilisable en jeu. Non publié sur npm : les autres dépôts OMK en dépendent par une étiquette Git.
+Version 0.2.0. Rien n'est encore utilisable en jeu. Non publié sur npm : les autres dépôts OMK en dépendent par une étiquette Git.
 
 ## Arborescence
 
@@ -62,7 +62,7 @@ docker run --rm --user $(id -u):$(id -g) -v "$PWD":/app -w /app -e HOME=/tmp nod
 
 ## Dépendances vers les autres dépôts OMK
 
-- `omk-core`, figé sur l'étiquette `v0.1.0` (`@openmemorykit/core`).
+- `omk-core`, figé sur l'étiquette `v0.2.0` (`@openmemorykit/core`).
 
 ## Licence
 
