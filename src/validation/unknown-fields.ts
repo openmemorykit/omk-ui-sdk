@@ -26,7 +26,7 @@ function hasOwnKey(target: object, key: string): boolean {
 
 function inputItemAt(input: unknown, index: number): unknown {
   if (Array.isArray(input)) return (input as readonly unknown[])[index]
-  return isTable(input) ? input[String(index + FIRST_LUA_INDEX)] : undefined
+  return (input as Table)[String(index + FIRST_LUA_INDEX)]
 }
 
 export function findUnknownFields(input: unknown, output: unknown): readonly string[] {
@@ -38,7 +38,7 @@ export function findUnknownFields(input: unknown, output: unknown): readonly str
       const itemPath = appendStep(current.path, WILDCARD_STEP)
       const items = current.output as readonly unknown[]
       items.forEach((item, index) => {
-        if (isWalkable(item)) queue.push({ input: inputItemAt(current.input, index), output: item, path: itemPath })
+        queue.push({ input: inputItemAt(current.input, index), output: item, path: itemPath })
       })
     } else if (isTable(current.input) && isTable(current.output)) {
       for (const key of Object.keys(current.input)) {
