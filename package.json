@@ -22,7 +22,7 @@
     "check": "npm run lint && npm run typecheck && npm test"
   },
   "dependencies": {
-    "@openmemorykit/core": "github:openmemorykit/omk-core#v0.1.0",
+    "@openmemorykit/core": "github:openmemorykit/omk-core#v0.2.0",
     "valibot": "1.4.2"
   },
   "devDependencies": {
