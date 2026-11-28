@@ -1,0 +1,12 @@
+{
+  "name": "reply-bound-to-instance-at-reception",
+  "steps": [
+    {"call": "openMenu", "args": [{"version": 1, "kind": "menu", "id": "notes.list", "title": "Notes", "items": [{"kind": "link", "id": "detail", "label": "Detail"}]}]},
+    {"reply": {"kind": "itemSelected", "panelId": "notes.list", "itemId": "detail"}},
+    {"reply": {"kind": "panelClosed", "panelId": "notes.list", "reason": "back"}},
+    {"reply": {"kind": "itemSelected", "panelId": "notes.list", "itemId": "detail"}},
+    {"flush": true},
+    {"expectHandlers": [{"target": "panel:notes.list#1", "handler": "onSelect", "args": ["detail"]}, {"target": "panel:notes.list#1", "handler": "onClose", "args": ["back"]}]},
+    {"expectWarnings": ["unknownTarget"]}
+  ]
+}

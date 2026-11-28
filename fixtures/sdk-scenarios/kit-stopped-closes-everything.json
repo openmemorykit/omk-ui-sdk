@@ -1,0 +1,24 @@
+{
+  "name": "kit-stopped-closes-everything",
+  "steps": [
+    {"call": "openMenu", "args": [{"version": 1, "kind": "menu", "id": "notes.list", "title": "Notes", "items": [{"kind": "link", "id": "detail", "label": "Detail"}]}]},
+    {"call": "openForm", "args": [{"version": 1, "kind": "form", "id": "notes.add", "title": "Add", "submitLabel": "Save", "items": [{"kind": "text", "id": "title", "label": "Title", "value": "", "maxLength": 40}]}], "handlers": {"onSubmit": []}},
+    {"call": "addRadialEntry", "args": [{"version": 1, "id": "notes.main", "label": "Notes", "description": "Your notes", "icon": "list"}]},
+    {"call": "showPrompt", "args": [{"version": 1, "id": "notes.prompt", "label": "Count notes", "mode": "hold"}]},
+    {"kitStopped": true},
+    {"expectHandlers": []},
+    {"flush": true},
+    {"expectHandlers": [{"target": "panel:notes.list#1", "handler": "onClose", "args": ["kitStopped"]}, {"target": "panel:notes.add#1", "handler": "onClose", "args": ["kitStopped"]}]},
+    {"reply": {"kind": "itemSelected", "panelId": "notes.list", "itemId": "detail"}},
+    {"reply": {"kind": "promptCompleted", "promptId": "notes.prompt"}},
+    {"flush": true},
+    {"expectHandlers": []},
+    {"expectWarnings": ["unknownTarget", "unknownTarget"]},
+    {"kitReady": true},
+    {"expectKitCalls": [{"name": "openPanel", "args": [{"version": 1, "kind": "menu", "id": "notes.list", "title": "Notes", "items": [{"kind": "link", "id": "detail", "label": "Detail"}]}]}, {"name": "openPanel", "args": [{"version": 1, "kind": "form", "id": "notes.add", "title": "Add", "submitLabel": "Save", "items": [{"kind": "text", "id": "title", "label": "Title", "value": "", "maxLength": 40}]}]}, {"name": "addRadialEntry", "args": [{"version": 1, "id": "notes.main", "label": "Notes", "description": "Your notes", "icon": "list"}]}, {"name": "showPrompt", "args": [{"version": 1, "id": "notes.prompt", "label": "Count notes", "mode": "hold"}]}, {"name": "addRadialEntry", "args": [{"version": 1, "id": "notes.main", "label": "Notes", "description": "Your notes", "icon": "list"}]}]},
+    {"reply": {"kind": "radialSelected", "entryId": "notes.main"}},
+    {"flush": true},
+    {"expectHandlers": [{"target": "radial:notes.main", "handler": "onSelect", "args": []}]},
+    {"expectWarnings": []}
+  ]
+}

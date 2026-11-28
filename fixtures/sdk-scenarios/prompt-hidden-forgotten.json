@@ -1,0 +1,12 @@
+{
+  "name": "prompt-hidden-forgotten",
+  "steps": [
+    {"call": "showPrompt", "args": [{"version": 1, "id": "notes.prompt", "label": "Count notes", "mode": "hold"}]},
+    {"call": "hidePrompt", "args": ["notes.prompt"]},
+    {"expectResult": {"status": "done"}},
+    {"reply": {"kind": "promptCompleted", "promptId": "notes.prompt"}},
+    {"flush": true},
+    {"expectHandlers": []},
+    {"expectWarnings": ["unknownTarget"]}
+  ]
+}

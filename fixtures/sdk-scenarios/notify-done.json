@@ -1,0 +1,9 @@
+{
+  "name": "notify-done",
+  "steps": [
+    {"call": "notify", "args": [{"version": 1, "tone": "success", "title": "Saved", "text": "Note added", "key": "notes.saved"}]},
+    {"expectResult": {"status": "done"}},
+    {"expectKitCalls": [{"name": "notify", "args": [{"version": 1, "tone": "success", "title": "Saved", "text": "Note added", "key": "notes.saved"}]}]},
+    {"expectWarnings": []}
+  ]
+}

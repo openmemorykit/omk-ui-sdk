@@ -1,0 +1,22 @@
+{
+  "name": "kit-ready-without-stop-keeps-everything",
+  "steps": [
+    {"call": "openMenu", "args": [{"version": 1, "kind": "menu", "id": "notes.list", "title": "Notes", "items": [{"kind": "link", "id": "detail", "label": "Detail"}]}]},
+    {"call": "addRadialEntry", "args": [{"version": 1, "id": "notes.main", "label": "Notes", "description": "Your notes", "icon": "list"}]},
+    {"call": "showPrompt", "args": [{"version": 1, "id": "notes.prompt", "label": "Count notes", "mode": "hold"}]},
+    {"call": "confirm", "args": [{"version": 1, "id": "notes.delete", "title": "Delete", "text": "Delete this note?", "confirmLabel": "Delete", "danger": true}]},
+    {"kitReady": true},
+    {"flush": true},
+    {"expectHandlers": []},
+    {"expectKitCalls": [{"name": "openPanel", "args": [{"version": 1, "kind": "menu", "id": "notes.list", "title": "Notes", "items": [{"kind": "link", "id": "detail", "label": "Detail"}]}]}, {"name": "addRadialEntry", "args": [{"version": 1, "id": "notes.main", "label": "Notes", "description": "Your notes", "icon": "list"}]}, {"name": "showPrompt", "args": [{"version": 1, "id": "notes.prompt", "label": "Count notes", "mode": "hold"}]}, {"name": "confirm", "args": [{"version": 1, "id": "notes.delete", "title": "Delete", "text": "Delete this note?", "confirmLabel": "Delete", "danger": true}]}, {"name": "addRadialEntry", "args": [{"version": 1, "id": "notes.main", "label": "Notes", "description": "Your notes", "icon": "list"}]}]},
+    {"reply": {"kind": "itemSelected", "panelId": "notes.list", "itemId": "detail"}},
+    {"reply": {"kind": "promptCompleted", "promptId": "notes.prompt"}},
+    {"flush": true},
+    {"expectHandlers": [{"target": "panel:notes.list#1", "handler": "onSelect", "args": ["detail"]}, {"target": "prompt:notes.prompt", "handler": "onComplete", "args": []}]},
+    {"reply": {"kind": "confirmAnswered", "confirmId": "notes.delete", "confirmed": true}},
+    {"flush": true},
+    {"expectResult": true},
+    {"expectHandlers": [{"target": "confirm:notes.delete", "handler": "resolve", "args": [true]}]},
+    {"expectWarnings": []}
+  ]
+}

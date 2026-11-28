@@ -1,0 +1,12 @@
+{
+  "name": "open-refused-registers-nothing",
+  "kitAnswers": {"openPanel": {"status": "refused", "errors": [{"path": "id", "code": "quotaExceeded"}]}},
+  "steps": [
+    {"call": "openMenu", "args": [{"version": 1, "kind": "menu", "id": "notes.list", "title": "Notes", "items": [{"kind": "link", "id": "detail", "label": "Detail"}]}]},
+    {"expectResult": {"status": "refused", "errors": [{"path": "id", "code": "quotaExceeded"}]}},
+    {"reply": {"kind": "itemSelected", "panelId": "notes.list", "itemId": "detail"}},
+    {"flush": true},
+    {"expectHandlers": []},
+    {"expectWarnings": ["unknownTarget"]}
+  ]
+}

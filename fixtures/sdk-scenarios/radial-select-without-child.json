@@ -1,0 +1,10 @@
+{
+  "name": "radial-select-without-child",
+  "steps": [
+    {"call": "addRadialEntry", "args": [{"version": 1, "id": "notes.main", "label": "Notes", "description": "Your notes", "icon": "list"}]},
+    {"reply": {"kind": "radialSelected", "entryId": "notes.main"}},
+    {"flush": true},
+    {"expectHandlers": [{"target": "radial:notes.main", "handler": "onSelect", "args": []}]},
+    {"expectWarnings": []}
+  ]
+}

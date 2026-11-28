@@ -1,0 +1,14 @@
+{
+  "name": "menu-select-and-change",
+  "steps": [
+    {"call": "openMenu", "args": [{"version": 1, "kind": "menu", "id": "notes.list", "title": "Notes", "items": [{"kind": "link", "id": "detail", "label": "Detail"}, {"kind": "toggle", "id": "sound", "label": "Sound", "value": false}, {"kind": "cycle", "id": "mode", "label": "Mode", "options": [{"id": "short", "label": "Short"}, {"id": "long", "label": "Long"}], "value": "short"}]}]},
+    {"expectResult": {"status": "done"}},
+    {"reply": {"kind": "itemSelected", "panelId": "notes.list", "itemId": "detail"}},
+    {"reply": {"kind": "valueChanged", "panelId": "notes.list", "itemId": "sound", "value": true}},
+    {"reply": {"kind": "valueChanged", "panelId": "notes.list", "itemId": "mode", "value": "long"}},
+    {"flush": true},
+    {"expectHandlers": [{"target": "panel:notes.list#1", "handler": "onSelect", "args": ["detail"]}, {"target": "panel:notes.list#1", "handler": "onChange", "args": ["sound", true]}, {"target": "panel:notes.list#1", "handler": "onChange", "args": ["mode", "long"]}]},
+    {"expectKitCalls": [{"name": "openPanel", "args": [{"version": 1, "kind": "menu", "id": "notes.list", "title": "Notes", "items": [{"kind": "link", "id": "detail", "label": "Detail"}, {"kind": "toggle", "id": "sound", "label": "Sound", "value": false}, {"kind": "cycle", "id": "mode", "label": "Mode", "options": [{"id": "short", "label": "Short"}, {"id": "long", "label": "Long"}], "value": "short"}]}]}]},
+    {"expectWarnings": []}
+  ]
+}
