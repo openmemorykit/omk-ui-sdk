@@ -31,6 +31,11 @@ describe('call', () => {
     expect(world.kitCalls).toEqual([{ name: KitExport.Notify, args: [NOTIFICATION, SECOND_ARGUMENT] }])
   })
 
+  it('throws a clear error when the kit resource has no such export', () => {
+    Object.defineProperty(globalThis, 'exports', { configurable: true, writable: true, value: { [KIT_RESOURCE]: {} } })
+    expect(() => gateway.call(KitExport.Notify, [])).toThrow('No export notify in resource omk_ui')
+  })
+
   it('lets the exception of a missing kit export reach sdk/core', () => {
     expect(() => gateway.call('version', [])).toThrow(/No such export version in resource omk_ui/)
   })

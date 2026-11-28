@@ -1,7 +1,7 @@
 import { warningLine } from './warning-line'
 
-export const FORGED_CALL_KIND = 'forgedCall'
-export const FORGED_CALL_INTERVAL_MS = 60_000
+const FORGED_CALL_KIND = 'forgedCall'
+const FORGED_CALL_INTERVAL_MS = 60_000
 const NO_CALLER = '-'
 
 export interface ForgedCallLimiter {

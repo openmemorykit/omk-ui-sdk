@@ -3,8 +3,8 @@ import type { KitGateway } from '../core'
 import { createForgedCallLimiter, type ForgedCallLimiter } from './forged-call-limiter'
 import { warningLine } from './warning-line'
 
-export const RESOURCE_STOP_EVENT = 'onResourceStop'
-export const ResourceState = { Stopping: 'stopping', Stopped: 'stopped' } as const
+const RESOURCE_STOP_EVENT = 'onResourceStop'
+const ResourceState = { Stopping: 'stopping', Stopped: 'stopped' } as const
 const KIT_STOP_STATES: readonly string[] = [ResourceState.Stopping, ResourceState.Stopped]
 
 type KitExportFunction = (...args: readonly unknown[]) => unknown
