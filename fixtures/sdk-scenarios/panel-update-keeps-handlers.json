@@ -1,0 +1,12 @@
+{
+  "name": "panel-update-keeps-handlers",
+  "steps": [
+    {"call": "openMenu", "args": [{"version": 1, "kind": "menu", "id": "notes.list", "title": "Notes", "items": [{"kind": "link", "id": "detail", "label": "Detail"}]}]},
+    {"call": "updatePanel", "args": [{"version": 1, "kind": "menu", "id": "notes.list", "title": "Notes", "items": [{"kind": "link", "id": "detail", "label": "Detail"}, {"kind": "link", "id": "other", "label": "Other"}]}]},
+    {"expectResult": {"status": "done"}},
+    {"reply": {"kind": "itemSelected", "panelId": "notes.list", "itemId": "other"}},
+    {"flush": true},
+    {"expectHandlers": [{"target": "panel:notes.list#1", "handler": "onSelect", "args": ["other"]}]},
+    {"expectKitCalls": [{"name": "openPanel", "args": [{"version": 1, "kind": "menu", "id": "notes.list", "title": "Notes", "items": [{"kind": "link", "id": "detail", "label": "Detail"}]}]}, {"name": "updatePanel", "args": [{"version": 1, "kind": "menu", "id": "notes.list", "title": "Notes", "items": [{"kind": "link", "id": "detail", "label": "Detail"}, {"kind": "link", "id": "other", "label": "Other"}]}]}]}
+  ]
+}

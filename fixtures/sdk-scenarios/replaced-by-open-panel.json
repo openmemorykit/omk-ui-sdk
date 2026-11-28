@@ -1,0 +1,12 @@
+{
+  "name": "replaced-by-open-panel",
+  "steps": [
+    {"call": "openMenu", "args": [{"version": 1, "kind": "menu", "id": "notes.list", "title": "Notes", "items": [{"kind": "link", "id": "detail", "label": "Detail"}]}]},
+    {"call": "openMenu", "args": [{"version": 1, "kind": "menu", "id": "notes.list", "title": "Notes", "items": [{"kind": "link", "id": "other", "label": "Other"}]}]},
+    {"reply": {"kind": "panelClosed", "panelId": "notes.list", "reason": "closedByOwner"}},
+    {"reply": {"kind": "itemSelected", "panelId": "notes.list", "itemId": "other"}},
+    {"flush": true},
+    {"expectHandlers": [{"target": "panel:notes.list#1", "handler": "onClose", "args": ["closedByOwner"]}, {"target": "panel:notes.list#2", "handler": "onSelect", "args": ["other"]}]},
+    {"expectWarnings": []}
+  ]
+}

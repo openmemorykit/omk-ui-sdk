@@ -1,0 +1,16 @@
+{
+  "name": "unknown-target-reply",
+  "steps": [
+    {"reply": {"kind": "itemSelected", "panelId": "notes.list", "itemId": "detail"}},
+    {"reply": {"kind": "valueChanged", "panelId": "notes.list", "itemId": "sound", "value": true}},
+    {"reply": {"kind": "formSubmitted", "panelId": "notes.add", "submissionId": 1, "values": {"title": "a"}}},
+    {"reply": {"kind": "radialSelected", "entryId": "notes.main"}},
+    {"reply": {"kind": "promptCompleted", "promptId": "notes.prompt"}},
+    {"reply": {"kind": "confirmAnswered", "confirmId": "notes.delete", "confirmed": true}},
+    {"reply": {"kind": "panelClosed", "panelId": "notes.list", "reason": "back"}},
+    {"flush": true},
+    {"expectHandlers": []},
+    {"expectKitCalls": []},
+    {"expectWarnings": ["unknownTarget", "unknownTarget", "unknownTarget", "unknownTarget", "unknownTarget", "unknownTarget", "unknownTarget"]}
+  ]
+}

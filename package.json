@@ -20,6 +20,7 @@
     "lint": "eslint .",
     "typecheck": "node tools/typecheck.mjs",
     "test": "vitest run --coverage",
+    "fixtures:write": "vitest run test/tools/vocabularies.test.ts --update",
     "check": "npm run lint && npm run typecheck && npm test"
   },
   "dependencies": {

@@ -1,0 +1,14 @@
+{
+  "name": "kit-stopped-settles-confirm-false",
+  "steps": [
+    {"call": "confirm", "args": [{"version": 1, "id": "notes.delete", "title": "Delete", "text": "Delete this note?", "confirmLabel": "Delete", "danger": true}]},
+    {"kitStopped": true},
+    {"flush": true},
+    {"expectResult": false},
+    {"expectHandlers": [{"target": "confirm:notes.delete", "handler": "resolve", "args": [false]}]},
+    {"reply": {"kind": "confirmAnswered", "confirmId": "notes.delete", "confirmed": true}},
+    {"flush": true},
+    {"expectHandlers": []},
+    {"expectWarnings": ["unknownTarget"]}
+  ]
+}

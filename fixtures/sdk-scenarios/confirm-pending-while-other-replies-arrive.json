@@ -1,0 +1,19 @@
+{
+  "name": "confirm-pending-while-other-replies-arrive",
+  "steps": [
+    {"call": "openMenu", "args": [{"version": 1, "kind": "menu", "id": "notes.list", "title": "Notes", "items": [{"kind": "link", "id": "detail", "label": "Detail"}]}]},
+    {"call": "confirm", "args": [{"version": 1, "id": "notes.delete", "title": "Delete", "text": "Delete this note?", "confirmLabel": "Delete", "danger": true}]},
+    {"reply": {"kind": "itemSelected", "panelId": "notes.list", "itemId": "detail"}},
+    {"reply": {"kind": "itemSelected", "panelId": "notes.list", "itemId": "detail"}},
+    {"flush": true},
+    {"expectHandlers": [{"target": "panel:notes.list#1", "handler": "onSelect", "args": ["detail"]}, {"target": "panel:notes.list#1", "handler": "onSelect", "args": ["detail"]}]},
+    {"reply": {"kind": "confirmAnswered", "confirmId": "notes.delete", "confirmed": true}},
+    {"flush": true},
+    {"expectHandlers": [{"target": "confirm:notes.delete", "handler": "resolve", "args": [true]}]},
+    {"expectResult": true},
+    {"reply": {"kind": "itemSelected", "panelId": "notes.list", "itemId": "detail"}},
+    {"flush": true},
+    {"expectHandlers": [{"target": "panel:notes.list#1", "handler": "onSelect", "args": ["detail"]}]},
+    {"expectWarnings": []}
+  ]
+}

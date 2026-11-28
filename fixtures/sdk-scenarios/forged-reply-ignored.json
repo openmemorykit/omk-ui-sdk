@@ -1,0 +1,13 @@
+{
+  "name": "forged-reply-ignored",
+  "steps": [
+    {"call": "openMenu", "args": [{"version": 1, "kind": "menu", "id": "notes.list", "title": "Notes", "items": [{"kind": "link", "id": "detail", "label": "Detail"}]}]},
+    {"forgedReply": {"kind": "itemSelected", "panelId": "notes.list", "itemId": "detail"}},
+    {"flush": true},
+    {"expectHandlers": []},
+    {"expectWarnings": []},
+    {"reply": {"kind": "itemSelected", "panelId": "notes.list", "itemId": "detail"}},
+    {"flush": true},
+    {"expectHandlers": [{"target": "panel:notes.list#1", "handler": "onSelect", "args": ["detail"]}]}
+  ]
+}

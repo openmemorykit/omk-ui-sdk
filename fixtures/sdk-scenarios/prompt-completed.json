@@ -1,0 +1,15 @@
+{
+  "name": "prompt-completed",
+  "steps": [
+    {"call": "showPrompt", "args": [{"version": 1, "id": "notes.prompt", "label": "Count notes", "mode": "hold"}]},
+    {"expectResult": {"status": "done"}},
+    {"reply": {"kind": "promptCompleted", "promptId": "notes.prompt"}},
+    {"flush": true},
+    {"expectHandlers": [{"target": "prompt:notes.prompt", "handler": "onComplete", "args": []}]},
+    {"reply": {"kind": "promptCompleted", "promptId": "notes.prompt"}},
+    {"flush": true},
+    {"expectHandlers": []},
+    {"expectKitCalls": [{"name": "showPrompt", "args": [{"version": 1, "id": "notes.prompt", "label": "Count notes", "mode": "hold"}]}]},
+    {"expectWarnings": ["unknownTarget"]}
+  ]
+}

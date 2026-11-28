@@ -1,0 +1,15 @@
+{
+  "name": "radial-removed-not-reregistered",
+  "steps": [
+    {"call": "addRadialEntry", "args": [{"version": 1, "id": "notes.main", "label": "Notes", "description": "Your notes", "icon": "list"}]},
+    {"call": "addRadialEntry", "args": [{"version": 1, "id": "notes.other", "label": "Notes", "description": "Your notes", "icon": "list"}]},
+    {"call": "removeRadialEntry", "args": ["notes.main"]},
+    {"expectResult": {"status": "done"}},
+    {"kitReady": true},
+    {"expectKitCalls": [{"name": "addRadialEntry", "args": [{"version": 1, "id": "notes.main", "label": "Notes", "description": "Your notes", "icon": "list"}]}, {"name": "addRadialEntry", "args": [{"version": 1, "id": "notes.other", "label": "Notes", "description": "Your notes", "icon": "list"}]}, {"name": "removeRadialEntry", "args": ["notes.main"]}, {"name": "addRadialEntry", "args": [{"version": 1, "id": "notes.other", "label": "Notes", "description": "Your notes", "icon": "list"}]}]},
+    {"reply": {"kind": "radialSelected", "entryId": "notes.main"}},
+    {"flush": true},
+    {"expectHandlers": []},
+    {"expectWarnings": ["unknownTarget"]}
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "name": "unreadable-kit-answer",
+  "kitAnswers": {"notify": "garbage"},
+  "steps": [
+    {"call": "notify", "args": [{"version": 1, "tone": "info", "title": "Saved", "key": "notes.saved"}]},
+    {"expectResult": {"status": "refused", "errors": [{"path": "", "code": "wrongType", "detail": "callResult"}]}},
+    {"expectWarnings": ["invalidCallResult"]}
+  ]
+}

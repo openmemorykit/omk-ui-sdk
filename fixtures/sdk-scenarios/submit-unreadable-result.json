@@ -1,0 +1,12 @@
+{
+  "name": "submit-unreadable-result",
+  "steps": [
+    {"call": "openForm", "args": [{"version": 1, "kind": "form", "id": "notes.add", "title": "Add", "submitLabel": "Save", "items": [{"kind": "text", "id": "title", "label": "Title", "value": "", "maxLength": 40}]}], "handlers": {"onSubmit": ["accepted", {"outcome": "maybe"}]}},
+    {"reply": {"kind": "formSubmitted", "panelId": "notes.add", "submissionId": 1, "values": {"title": "a"}}},
+    {"reply": {"kind": "formSubmitted", "panelId": "notes.add", "submissionId": 2, "values": {"title": "b"}}},
+    {"flush": true},
+    {"expectHandlers": [{"target": "panel:notes.add#1", "handler": "onSubmit", "args": [{"title": "a"}]}, {"target": "panel:notes.add#1", "handler": "onSubmit", "args": [{"title": "b"}]}]},
+    {"expectKitCalls": [{"name": "openPanel", "args": [{"version": 1, "kind": "form", "id": "notes.add", "title": "Add", "submitLabel": "Save", "items": [{"kind": "text", "id": "title", "label": "Title", "value": "", "maxLength": 40}]}]}, {"name": "resolveForm", "args": ["notes.add", 1, {"outcome": "rejected"}]}, {"name": "resolveForm", "args": ["notes.add", 2, {"outcome": "rejected"}]}]},
+    {"expectWarnings": ["submitFailed", "submitFailed"]}
+  ]
+}
