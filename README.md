@@ -28,6 +28,30 @@ const ui = createUiClient()
 
 The resource declares `dependency 'omk_ui'` in its manifest. Use one SDK per resource (TypeScript or Lua, not both).
 
+Methods of `UiClient`, each returns a `CallResult` (`Done`, or `Refused` with the list of errors) unless noted:
+
+- `openMenu(panel, handlers)`: shows a menu.
+- `pushMenu(panel, parentId, handlers)`: shows a menu on top of your menu `parentId`.
+- `openForm(panel, handlers)`: shows a form.
+- `updatePanel(panel)`: replaces the content of an open panel with the same id.
+- `closePanel(panelId)`: closes a panel of yours, and the ones above it.
+- `confirm(request)`: asks a question and returns a `Promise<boolean>` (`false` if the kit refuses, or stops).
+- `notify(notification)`: shows a notification.
+- `addRadialEntry(entry, onSelect)`: adds an entry to the radial menu, registered again if the kit restarts.
+- `removeRadialEntry(entryId)`: removes your radial entry.
+- `showPrompt(prompt, onComplete)`: shows a "Hold [E]" prompt; `onComplete` runs for one completion.
+- `hidePrompt(promptId)`: hides your prompt.
+- `version()`: the versions of the kit, `{ kit, contract }`, or `null` if it does not answer (no `CallResult`).
+
+Handlers (`PanelHandlers` for menus, `FormHandlers` for forms), all optional except `onSubmit`:
+
+- `onSelect(itemId)`: an action or a link was chosen.
+- `onChange(itemId, value)`: a switch, a choice or a text field changed.
+- `onSubmit(values)`: a form was submitted; returns a promise of a `FormResult` (`Accepted`, or `Rejected` with `fieldErrors` and a `message`).
+- `onClose(reason)`: the panel is gone, `reason` is a `CloseReason` (`KitStopped` when the kit stops).
+
+The Lua twin of this SDK is `lib/client.lua` in [`omk_ui`](https://github.com/openmemorykit/omk_ui#readme): same functions and same vocabularies, in the `OmkUi` table. A complete menu in both languages is in [`openmemorykit/omk-examples`](https://github.com/openmemorykit/omk-examples).
+
 ## Commands
 
 Node and npm are not required on the host. Run everything in Docker. npm needs `git` to fetch the `omk-core` dependency (a tagged GitHub dependency), so use the `node:22` image, which ships it. `--user` keeps `node_modules` owned by you instead of root:
@@ -75,6 +99,30 @@ const ui = createUiClient()
 ```
 
 La ressource déclare `dependency 'omk_ui'` dans son manifeste. Un seul SDK par ressource (TypeScript ou Lua, pas les deux).
+
+Méthodes de `UiClient`, chacune rend un `CallResult` (`Done`, ou `Refused` avec la liste des erreurs) sauf indication :
+
+- `openMenu(panel, handlers)` : affiche un menu.
+- `pushMenu(panel, parentId, handlers)` : affiche un menu par-dessus ton menu `parentId`.
+- `openForm(panel, handlers)` : affiche un formulaire.
+- `updatePanel(panel)` : remplace le contenu d'un panneau ouvert de même id.
+- `closePanel(panelId)` : ferme un de tes panneaux, et ceux qui sont au-dessus.
+- `confirm(request)` : pose une question et rend une `Promise<boolean>` (`false` si le kit refuse, ou s'arrête).
+- `notify(notification)` : affiche une notification.
+- `addRadialEntry(entry, onSelect)` : ajoute une entrée au menu radial, enregistrée de nouveau si le kit redémarre.
+- `removeRadialEntry(entryId)` : retire ton entrée radiale.
+- `showPrompt(prompt, onComplete)` : affiche une invite « Maintenir [E] » ; `onComplete` sert pour une seule fin de maintien.
+- `hidePrompt(promptId)` : cache ton invite.
+- `version()` : les versions du kit, `{ kit, contract }`, ou `null` s'il ne répond pas (pas de `CallResult`).
+
+Gestionnaires (`PanelHandlers` pour les menus, `FormHandlers` pour les formulaires), tous facultatifs sauf `onSubmit` :
+
+- `onSelect(itemId)` : une action ou un lien a été choisi.
+- `onChange(itemId, value)` : un interrupteur, un choix ou un champ de texte a changé.
+- `onSubmit(values)` : un formulaire a été envoyé ; rend une promesse d'un `FormResult` (`Accepted`, ou `Rejected` avec `fieldErrors` et un `message`).
+- `onClose(reason)` : le panneau a disparu, `reason` est une `CloseReason` (`KitStopped` quand le kit s'arrête).
+
+Le jumeau Lua de ce SDK est `lib/client.lua` dans [`omk_ui`](https://github.com/openmemorykit/omk_ui#readme) : mêmes fonctions et mêmes vocabulaires, dans la table `OmkUi`. Un menu complet dans les deux langages se trouve dans [`openmemorykit/omk-examples`](https://github.com/openmemorykit/omk-examples).
 
 ## Commandes
 
