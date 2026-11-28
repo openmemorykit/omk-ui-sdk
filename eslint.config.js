@@ -59,7 +59,7 @@ export default defineConfig(
     rules: { 'no-restricted-imports': restrictedImports([citizenfx], 'Les natives restent dans sdk/fivem.') },
   },
   { files: pureLayers, rules: { 'no-restricted-imports': restrictedImports([citizenfx, ...forbidden('client', 'server', 'infrastructure', 'sdk'), '@openmemorykit/ui/sdk*'], 'Contrat et validation restent purs.') } },
-  { files: ['src/sdk/core/**/*.ts'], rules: { 'no-restricted-imports': restrictedImports([citizenfx, ...forbidden('sdk/fivem')], 'Le coeur du SDK n\'importe pas la couche FiveM.') } },
+  { files: ['src/sdk/core/**/*.ts'], rules: { 'no-restricted-imports': restrictedImports([citizenfx, ...forbidden('fivem'), '@openmemorykit/ui/sdk'], 'Le coeur du SDK n\'importe pas la couche FiveM.') } },
   { ...compat.configs['flat/recommended'], files: pureLayers, settings: { lintAllEsApis: true } },
   { files: ['test/**/*.ts'], rules: { 'max-lines-per-function': 'off' } },
 )
