@@ -1,6 +1,7 @@
 export * from './vocabularies'
 export * from './limits'
 export * from './kit-export'
+export * from './kit-link'
 export { listOf, recordOf } from './collections'
 export { IdentifierSchema } from './identifiers'
 export { BadgeSchema, ConfirmContentSchema, DisabledSchema, ItemSchema } from './items'
