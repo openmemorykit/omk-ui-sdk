@@ -1,8 +1,10 @@
-import { CALL_DONE, ContractVersion, IconName, ItemKind, PanelKind, type FormPanel, type KitExport, type MenuPanel, type RadialEntry } from '@openmemorykit/ui/contract'
+import { CALL_DONE, ContractVersion, IconName, ItemKind, PanelKind, type FormPanel, type MenuPanel, type RadialEntry } from '@openmemorykit/ui/contract'
 import { createUiClientCore, type KitGateway, type SdkWarning, type UiClient } from '@openmemorykit/ui/sdk/core'
 
+type CallName = Parameters<KitGateway['call']>[0]
+
 export interface RecordedCall {
-  readonly name: KitExport
+  readonly name: CallName
   readonly args: readonly unknown[]
 }
 
@@ -10,7 +12,7 @@ export interface FakeGateway extends KitGateway {
   readonly calls: readonly RecordedCall[]
   readonly warnings: SdkWarning[]
   readonly pendingTasks: () => number
-  readonly answerWith: (name: KitExport, produce: () => unknown) => void
+  readonly answerWith: (name: CallName, produce: () => unknown) => void
   readonly emitReply: (reply: unknown) => void
   readonly emitReady: () => void
   readonly emitStopped: () => void
@@ -21,7 +23,7 @@ export function createFakeGateway(): FakeGateway {
   const calls: RecordedCall[] = []
   const warnings: SdkWarning[] = []
   const tasks: (() => void)[] = []
-  const answers = new Map<KitExport, () => unknown>()
+  const answers = new Map<CallName, () => unknown>()
   const replyListeners: ((reply: unknown) => void)[] = []
   const readyListeners: (() => void)[] = []
   const stoppedListeners: (() => void)[] = []
