@@ -19,7 +19,7 @@ const restrictedImports = (groups, message) => ['error', { patterns: [{ group: g
 const citizenfx = '@citizenfx/*'
 const forbidden = (...names) => names.flatMap((name) => [`**/${name}`, `**/${name}/**`])
 const pureLayers = ['src/{contract,validation}/**/*.ts']
-const projects = ['pure', 'test'].map((name) => `./tsconfig.${name}.json`)
+const projects = ['pure', 'test', 'sdk', 'test.sdk'].map((name) => `./tsconfig.${name}.json`)
 
 export default defineConfig(
   { ignores: ['**/node_modules/', '**/coverage/', '**/tools/', 'eslint.config.js', '**/vitest.config.ts', 'test/guards/fixtures/**'] },
