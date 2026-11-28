@@ -1,0 +1,16 @@
+{
+  "name": "form-rejected-then-accepted",
+  "steps": [
+    {"call": "openForm", "args": [{"version": 1, "kind": "form", "id": "notes.add", "title": "Add", "submitLabel": "Save", "items": [{"kind": "text", "id": "title", "label": "Title", "value": "", "maxLength": 40}]}], "handlers": {"onSubmit": [{"outcome": "rejected", "fieldErrors": {"title": "taken"}}, {"outcome": "accepted"}]}},
+    {"expectResult": {"status": "done"}},
+    {"reply": {"kind": "formSubmitted", "panelId": "notes.add", "submissionId": 1, "values": {"title": "a"}}},
+    {"flush": true},
+    {"expectHandlers": [{"target": "panel:notes.add#1", "handler": "onSubmit", "args": [{"title": "a"}]}]},
+    {"expectKitCalls": [{"name": "openPanel", "args": [{"version": 1, "kind": "form", "id": "notes.add", "title": "Add", "submitLabel": "Save", "items": [{"kind": "text", "id": "title", "label": "Title", "value": "", "maxLength": 40}]}]}, {"name": "resolveForm", "args": ["notes.add", 1, {"outcome": "rejected", "fieldErrors": {"title": "taken"}}]}]},
+    {"reply": {"kind": "formSubmitted", "panelId": "notes.add", "submissionId": 2, "values": {"title": "ab"}}},
+    {"flush": true},
+    {"expectHandlers": [{"target": "panel:notes.add#1", "handler": "onSubmit", "args": [{"title": "ab"}]}]},
+    {"expectKitCalls": [{"name": "resolveForm", "args": ["notes.add", 2, {"outcome": "accepted"}]}]},
+    {"expectWarnings": []}
+  ]
+}

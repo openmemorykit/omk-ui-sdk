@@ -1,0 +1,14 @@
+{
+  "name": "close-reasons-from-kit",
+  "steps": [
+    {"call": "openMenu", "args": [{"version": 1, "kind": "menu", "id": "notes.list", "title": "Notes", "items": [{"kind": "link", "id": "detail", "label": "Detail"}]}]},
+    {"call": "openMenu", "args": [{"version": 1, "kind": "menu", "id": "notes.detail", "title": "Notes", "items": [{"kind": "link", "id": "detail", "label": "Detail"}]}]},
+    {"call": "openForm", "args": [{"version": 1, "kind": "form", "id": "notes.add", "title": "Add", "submitLabel": "Save", "items": [{"kind": "text", "id": "title", "label": "Title", "value": "", "maxLength": 40}]}], "handlers": {"onSubmit": []}},
+    {"reply": {"kind": "panelClosed", "panelId": "notes.list", "reason": "closeAll"}},
+    {"reply": {"kind": "panelClosed", "panelId": "notes.detail", "reason": "radialSelection"}},
+    {"reply": {"kind": "panelClosed", "panelId": "notes.add", "reason": "closeAll"}},
+    {"flush": true},
+    {"expectHandlers": [{"target": "panel:notes.list#1", "handler": "onClose", "args": ["closeAll"]}, {"target": "panel:notes.detail#1", "handler": "onClose", "args": ["radialSelection"]}, {"target": "panel:notes.add#1", "handler": "onClose", "args": ["closeAll"]}]},
+    {"expectWarnings": []}
+  ]
+}

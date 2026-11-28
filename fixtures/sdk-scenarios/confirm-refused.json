@@ -1,0 +1,12 @@
+{
+  "name": "confirm-refused",
+  "kitAnswers": {"confirm": {"status": "refused", "errors": [{"path": "id", "code": "quotaExceeded"}]}},
+  "steps": [
+    {"call": "confirm", "args": [{"version": 1, "id": "notes.delete", "title": "Delete", "text": "Delete this note?", "confirmLabel": "Delete", "danger": true}]},
+    {"flush": true},
+    {"expectResult": false},
+    {"expectHandlers": [{"target": "confirm:notes.delete", "handler": "resolve", "args": [false]}]},
+    {"expectKitCalls": [{"name": "confirm", "args": [{"version": 1, "id": "notes.delete", "title": "Delete", "text": "Delete this note?", "confirmLabel": "Delete", "danger": true}]}]},
+    {"expectWarnings": ["callRefused"]}
+  ]
+}

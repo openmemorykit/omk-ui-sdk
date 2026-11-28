@@ -1,0 +1,15 @@
+{
+  "name": "push-discarded",
+  "steps": [
+    {"call": "openMenu", "args": [{"version": 1, "kind": "menu", "id": "notes.list", "title": "Notes", "items": [{"kind": "link", "id": "detail", "label": "Detail"}]}]},
+    {"call": "pushMenu", "args": [{"version": 1, "kind": "menu", "id": "notes.detail", "title": "Notes", "items": [{"kind": "link", "id": "remove", "label": "Remove"}]}, "notes.list"]},
+    {"expectResult": {"status": "done"}},
+    {"reply": {"kind": "panelClosed", "panelId": "notes.detail", "reason": "discarded"}},
+    {"flush": true},
+    {"expectHandlers": [{"target": "panel:notes.detail#1", "handler": "onClose", "args": ["discarded"]}]},
+    {"reply": {"kind": "itemSelected", "panelId": "notes.detail", "itemId": "remove"}},
+    {"flush": true},
+    {"expectHandlers": []},
+    {"expectWarnings": ["unknownTarget"]}
+  ]
+}

@@ -1,0 +1,49 @@
+import { describe, expect, it } from 'vitest'
+import { SdkWarningKind } from '@openmemorykit/ui/sdk/core'
+import { setup } from './fake-gateway'
+
+const KIT_VERSION_EXPORT = 'version'
+const KIT_VERSION = { kit: '0.4.0', contract: [1] }
+
+describe('version', () => {
+  it('asks the kit export version without arguments and returns its answer', () => {
+    const { gateway, client } = setup()
+    gateway.answerWith(KIT_VERSION_EXPORT, () => KIT_VERSION)
+    expect(client.version()).toEqual(KIT_VERSION)
+    expect(gateway.calls).toEqual([{ name: KIT_VERSION_EXPORT, args: [] }])
+    expect(gateway.warnings).toEqual([])
+  })
+
+  it('drops fields a newer kit adds to its answer', () => {
+    const { gateway, client } = setup()
+    gateway.answerWith(KIT_VERSION_EXPORT, () => ({ ...KIT_VERSION, build: 'next' }))
+    expect(client.version()).toEqual(KIT_VERSION)
+  })
+
+  it('reads the single contract number answered by kit 0.3.0 as a list of one version', () => {
+    const { gateway, client } = setup()
+    gateway.answerWith(KIT_VERSION_EXPORT, () => ({ kit: '0.3.0', contract: 1 }))
+    expect(client.version()).toEqual({ kit: '0.3.0', contract: [1] })
+    expect(gateway.warnings).toEqual([])
+  })
+
+  it('returns null and warns when the export throws', () => {
+    const { gateway, client } = setup()
+    gateway.answerWith(KIT_VERSION_EXPORT, () => {
+      throw new Error('No such export version in resource omk_ui')
+    })
+    expect(client.version()).toBeNull()
+    expect(gateway.warnings).toEqual([{ kind: SdkWarningKind.InvalidCallResult, detail: KIT_VERSION_EXPORT }])
+  })
+
+  it.each([
+    ['nothing', undefined],
+    ['a kit version that is not a string', { kit: 4, contract: [1] }],
+    ['a contract list with a non number', { kit: '0.4.0', contract: ['1'] }],
+  ])('returns null and warns when the kit answers %s', (_label, answer) => {
+    const { gateway, client } = setup()
+    gateway.answerWith(KIT_VERSION_EXPORT, () => answer)
+    expect(client.version()).toBeNull()
+    expect(gateway.warnings.map((warning) => warning.kind)).toEqual([SdkWarningKind.InvalidCallResult])
+  })
+})

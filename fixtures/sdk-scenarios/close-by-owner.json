@@ -1,0 +1,13 @@
+{
+  "name": "close-by-owner",
+  "steps": [
+    {"call": "openMenu", "args": [{"version": 1, "kind": "menu", "id": "notes.list", "title": "Notes", "items": [{"kind": "link", "id": "detail", "label": "Detail"}]}]},
+    {"call": "closePanel", "args": ["notes.list"]},
+    {"expectResult": {"status": "done"}},
+    {"reply": {"kind": "panelClosed", "panelId": "notes.list", "reason": "closedByOwner"}},
+    {"flush": true},
+    {"expectHandlers": [{"target": "panel:notes.list#1", "handler": "onClose", "args": ["closedByOwner"]}]},
+    {"expectKitCalls": [{"name": "openPanel", "args": [{"version": 1, "kind": "menu", "id": "notes.list", "title": "Notes", "items": [{"kind": "link", "id": "detail", "label": "Detail"}]}]}, {"name": "closePanel", "args": ["notes.list"]}]},
+    {"expectWarnings": []}
+  ]
+}

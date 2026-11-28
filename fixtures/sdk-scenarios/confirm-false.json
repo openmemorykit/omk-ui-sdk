@@ -1,0 +1,11 @@
+{
+  "name": "confirm-false",
+  "steps": [
+    {"call": "confirm", "args": [{"version": 1, "id": "notes.delete", "title": "Delete", "text": "Delete this note?", "confirmLabel": "Delete", "danger": true}]},
+    {"reply": {"kind": "confirmAnswered", "confirmId": "notes.delete", "confirmed": false}},
+    {"flush": true},
+    {"expectResult": false},
+    {"expectHandlers": [{"target": "confirm:notes.delete", "handler": "resolve", "args": [false]}]},
+    {"expectWarnings": []}
+  ]
+}

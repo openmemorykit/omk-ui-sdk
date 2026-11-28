@@ -1,4 +1,4 @@
-import type * as v from 'valibot'
+import * as v from 'valibot'
 import {
   CallStatus,
   CloseReason,
@@ -19,10 +19,10 @@ import {
 import { validateContract, ValidationStatus } from '../../validation'
 import { createHandlerTable, type HandlerTable, type PanelEntry } from './handler-table'
 import { createKitCaller, describeErrors, isDone, type KitCaller } from './kit-caller'
-import { SdkWarningKind, type KitGateway } from './kit-gateway'
+import { KitQuery, SdkWarningKind, type KitGateway } from './kit-gateway'
 import { bindOnReception, closeOnReception, createReplyDispatcher, type QueueItem, type QueuedReply } from './reply-dispatch'
 import { createReplyQueue, type ReplyQueue } from './reply-queue'
-import type { UiClient } from './ui-client'
+import type { KitVersion, UiClient } from './ui-client'
 
 const QUEUE_FULL_DETAIL = 'queueFull'
 const PANEL_INSTANCES_DETAIL = 'panelInstances'
@@ -30,6 +30,10 @@ const PANEL_ID_ARGUMENT = 'panelId'
 const PARENT_ID_ARGUMENT = 'parentId'
 const ENTRY_ID_ARGUMENT = 'entryId'
 const PROMPT_ID_ARGUMENT = 'promptId'
+
+const ContractVersionListSchema = v.array(v.number())
+const SingleContractVersionOfKit030Schema = v.pipe(v.number(), v.transform((version) => [version]))
+const KitVersionSchema = v.object({ kit: v.string(), contract: v.union([ContractVersionListSchema, SingleContractVersionOfKit030Schema]) })
 
 function checked<Schema extends v.GenericSchema>(schema: Schema, payload: unknown, send: (value: v.InferOutput<Schema>) => CallResult): CallResult {
   const result = validateContract(schema, payload)
@@ -74,17 +78,30 @@ function connectKit(gateway: KitGateway, table: HandlerTable, caller: KitCaller)
     else if (result.value.kind === ReplyKind.PanelClosed) closeOnReception(gateway, table, result.value.panelId, result.value.reason)
     else enqueue(gateway, table, queue, result.value)
   })
-  const restart = (): void => {
+  gateway.onKitStopped(() => {
     queue.clear()
     table.reset().forEach((close) => gateway.defer(() => close(CloseReason.KitStopped)))
-  }
-  gateway.onKitStopped(restart)
+  })
   gateway.onKitReady(() => {
-    restart()
     table.radialEntries().forEach(({ entry }) => {
       if (!isDone(caller(KitExport.AddRadialEntry, [entry]))) gateway.warn({ kind: SdkWarningKind.CallRefused, detail: KitExport.AddRadialEntry })
     })
   })
+}
+
+function readKitVersion(gateway: KitGateway): KitVersion | null {
+  const unreadable = (): null => {
+    gateway.warn({ kind: SdkWarningKind.InvalidCallResult, detail: KitQuery.Version })
+    return null
+  }
+  let answer: unknown
+  try {
+    answer = gateway.call(KitQuery.Version, [])
+  } catch {
+    return unreadable()
+  }
+  const result = validateContract(KitVersionSchema, answer)
+  return result.status === ValidationStatus.Accepted ? result.value : unreadable()
 }
 
 export function createUiClientCore(gateway: KitGateway): UiClient {
@@ -122,5 +139,6 @@ export function createUiClientCore(gateway: KitGateway): UiClient {
       checked(PromptSchema, prompt, (value) => onDone(caller(KitExport.ShowPrompt, [value]), () => table.addPrompt(value.id, onComplete))),
     hidePrompt: (promptId) =>
       checkedId(PROMPT_ID_ARGUMENT, promptId, (identifier) => onDone(caller(KitExport.HidePrompt, [identifier]), () => table.removePrompt(identifier))),
+    version: () => readKitVersion(gateway),
   }
 }

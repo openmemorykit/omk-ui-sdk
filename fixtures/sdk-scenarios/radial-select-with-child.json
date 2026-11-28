@@ -1,0 +1,12 @@
+{
+  "name": "radial-select-with-child",
+  "steps": [
+    {"call": "addRadialEntry", "args": [{"version": 1, "id": "notes.main", "label": "Notes", "description": "Your notes", "icon": "list", "children": [{"id": "notes.list", "label": "List", "description": "All notes", "icon": "list"}]}]},
+    {"expectResult": {"status": "done"}},
+    {"reply": {"kind": "radialSelected", "entryId": "notes.main", "childId": "notes.list"}},
+    {"flush": true},
+    {"expectHandlers": [{"target": "radial:notes.main", "handler": "onSelect", "args": ["notes.list"]}]},
+    {"expectKitCalls": [{"name": "addRadialEntry", "args": [{"version": 1, "id": "notes.main", "label": "Notes", "description": "Your notes", "icon": "list", "children": [{"id": "notes.list", "label": "List", "description": "All notes", "icon": "list"}]}]}]},
+    {"expectWarnings": []}
+  ]
+}

@@ -10,6 +10,11 @@ import type {
 } from '../../contract'
 import type { FormHandlers, PanelHandlers } from './kit-gateway'
 
+export interface KitVersion {
+  readonly kit: string
+  readonly contract: readonly number[]
+}
+
 export interface UiClient {
   openMenu(panel: MenuPanel, handlers: PanelHandlers): CallResult
   pushMenu(panel: MenuPanel, parentId: string, handlers: PanelHandlers): CallResult
@@ -22,4 +27,5 @@ export interface UiClient {
   removeRadialEntry(entryId: string): CallResult
   showPrompt(prompt: Prompt, onComplete: () => void): CallResult
   hidePrompt(promptId: string): CallResult
+  version(): KitVersion | null
 }

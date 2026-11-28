@@ -9,7 +9,6 @@ const request = { version: ContractVersion.V1, id: 'sure', title: 'Sure?', text:
 
 describe.each([
   ['kit stopped', (gateway: FakeGateway) => gateway.emitStopped()],
-  ['kit ready', (gateway: FakeGateway) => gateway.emitReady()],
 ])('on %s', (_label, trigger) => {
   it('settles pending confirmations to false', async () => {
     const { gateway, client } = setup()
@@ -63,6 +62,60 @@ describe.each([
     gateway.emitReply({ kind: ReplyKind.PromptCompleted, promptId: 'press' })
     gateway.flushDeferred()
     expect(completed).toBe(0)
+  })
+})
+
+describe('on kit ready without a stop', () => {
+  it('keeps panels open, with their handlers, and calls no onClose', () => {
+    const { gateway, client } = setup()
+    const trace: string[] = []
+    client.openMenu(menuPanel('a'), { onSelect: (itemId) => trace.push(`select:${itemId}`), onClose: (reason) => trace.push(`close:${reason}`) })
+    gateway.emitReady()
+    gateway.flushDeferred()
+    expect(trace).toEqual([])
+    gateway.emitReply({ kind: ReplyKind.ItemSelected, panelId: 'a', itemId: 'next' })
+    gateway.emitReply({ kind: ReplyKind.PanelClosed, panelId: 'a', reason: CloseReason.Back })
+    gateway.flushDeferred()
+    expect(trace).toEqual(['select:next', `close:${CloseReason.Back}`])
+    expect(gateway.warnings).toEqual([])
+  })
+
+  it('leaves pending confirmations waiting for their answer', async () => {
+    const { gateway, client } = setup()
+    const pending = client.confirm(request)
+    gateway.emitReady()
+    gateway.emitReply({ kind: ReplyKind.ConfirmAnswered, confirmId: 'sure', confirmed: true })
+    gateway.flushDeferred()
+    await expect(pending).resolves.toBe(true)
+  })
+
+  it('still delivers replies queued before it, and keeps prompts', () => {
+    const { gateway, client } = setup()
+    const trace: string[] = []
+    client.openMenu(menuPanel('a'), { onSelect: (itemId) => trace.push(`select:${itemId}`) })
+    client.showPrompt({ version: ContractVersion.V1, id: 'press', label: 'Press', mode: PromptMode.Press }, () => trace.push('prompt'))
+    gateway.emitReply({ kind: ReplyKind.ItemSelected, panelId: 'a', itemId: 'early' })
+    gateway.emitReady()
+    gateway.emitReply({ kind: ReplyKind.PromptCompleted, promptId: 'press' })
+    gateway.flushDeferred()
+    expect(trace).toEqual(['select:early', 'prompt'])
+  })
+
+  it('registers radial entries again without a warning when the kit replaces them', () => {
+    const { gateway, client } = setup()
+    client.addRadialEntry(radialEntry('one'), () => undefined)
+    gateway.emitReady()
+    expect(gateway.calls.filter((call) => call.name === KitExport.AddRadialEntry)).toHaveLength(INITIAL_REGISTRATIONS)
+    expect(gateway.warnings).toEqual([])
+  })
+})
+
+describe('on kit stopped', () => {
+  it('does not register radial entries again before the kit is ready', () => {
+    const { gateway, client } = setup()
+    client.addRadialEntry(radialEntry('one'), () => undefined)
+    gateway.emitStopped()
+    expect(gateway.calls.filter((call) => call.name === KitExport.AddRadialEntry)).toHaveLength(1)
   })
 })
 
