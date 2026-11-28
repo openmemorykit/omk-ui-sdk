@@ -10,13 +10,16 @@ export const SdkWarningKind = {
 } as const
 export type SdkWarningKind = ValueOf<typeof SdkWarningKind>
 
+export const KitQuery = { Version: 'version' } as const
+export type KitQuery = ValueOf<typeof KitQuery>
+
 export interface SdkWarning {
   readonly kind: SdkWarningKind
   readonly detail: string
 }
 
 export interface KitGateway {
-  call(name: KitExport, args: readonly unknown[]): unknown
+  call(name: KitExport | KitQuery, args: readonly unknown[]): unknown
   onReply(listener: (reply: unknown) => void): void
   onKitReady(listener: () => void): void
   onKitStopped(listener: () => void): void

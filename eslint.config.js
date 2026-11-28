@@ -19,7 +19,7 @@ const restrictedImports = (groups, message) => ['error', { patterns: [{ group: g
 const citizenfx = '@citizenfx/*'
 const forbidden = (...names) => names.flatMap((name) => [`**/${name}`, `**/${name}/**`])
 const pureLayers = ['src/{contract,validation}/**/*.ts']
-const projects = ['pure', 'test'].map((name) => `./tsconfig.${name}.json`)
+const projects = ['pure', 'test', 'sdk', 'test.sdk'].map((name) => `./tsconfig.${name}.json`)
 
 export default defineConfig(
   { ignores: ['**/node_modules/', '**/coverage/', '**/tools/', 'eslint.config.js', '**/vitest.config.ts', 'test/guards/fixtures/**'] },
@@ -59,7 +59,7 @@ export default defineConfig(
     rules: { 'no-restricted-imports': restrictedImports([citizenfx], 'Les natives restent dans sdk/fivem.') },
   },
   { files: pureLayers, rules: { 'no-restricted-imports': restrictedImports([citizenfx, ...forbidden('client', 'server', 'infrastructure', 'sdk'), '@openmemorykit/ui/sdk*'], 'Contrat et validation restent purs.') } },
-  { files: ['src/sdk/core/**/*.ts'], rules: { 'no-restricted-imports': restrictedImports([citizenfx, ...forbidden('sdk/fivem')], 'Le coeur du SDK n\'importe pas la couche FiveM.') } },
+  { files: ['src/sdk/core/**/*.ts'], rules: { 'no-restricted-imports': restrictedImports([citizenfx, ...forbidden('fivem'), '@openmemorykit/ui/sdk'], 'Le coeur du SDK n\'importe pas la couche FiveM.') } },
   { ...compat.configs['flat/recommended'], files: pureLayers, settings: { lintAllEsApis: true } },
   { files: ['test/**/*.ts'], rules: { 'max-lines-per-function': 'off' } },
 )

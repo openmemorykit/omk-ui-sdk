@@ -13,6 +13,7 @@
   "exports": {
     "./contract": "./src/contract/index.ts",
     "./validation": "./src/validation/index.ts",
+    "./sdk": "./src/sdk/index.ts",
     "./sdk/core": "./src/sdk/core/index.ts"
   },
   "scripts": {
@@ -26,6 +27,7 @@
     "valibot": "1.4.2"
   },
   "devDependencies": {
+    "@citizenfx/client": "2.0.38781-1",
     "@eslint/js": "10.0.1",
     "@vitest/coverage-v8": "5.1.1",
     "eslint": "10.15.0",
