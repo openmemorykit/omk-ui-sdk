@@ -37,7 +37,7 @@ Methods of `UiClient`, each returns a `CallResult` (`Done`, or `Refused` with th
 - `closePanel(panelId)`: closes a panel of yours, and the ones above it.
 - `confirm(request)`: asks a question and returns a `Promise<boolean>` (`false` if the kit refuses, or stops).
 - `notify(notification)`: shows a notification.
-- `addRadialEntry(entry, onSelect)`: adds an entry to the radial menu, registered again if the kit restarts (for a resource that does not declare `dependency 'omk_ui'`: with the dependency, FiveM stops your resource with the kit and does not start it again, so type `ensure <your resource>`).
+- `addRadialEntry(entry, onSelect)`: adds an entry to the radial menu. If the kit restarts, the SDK registers it again, for a resource that does not declare `dependency 'omk_ui'`. With the dependency, FiveM stops your resource with the kit and does not start it again: type `ensure <your resource>`.
 - `removeRadialEntry(entryId)`: removes your radial entry.
 - `showPrompt(prompt, onComplete)`: shows a "Hold [E]" prompt; `onComplete` runs each time the prompt is completed.
 - `hidePrompt(promptId)`: hides your prompt.
@@ -50,7 +50,7 @@ Handlers (`PanelHandlers` for menus, `FormHandlers` for forms), all optional exc
 - `onSubmit(values)`: a form was submitted; returns a promise of a `FormResult` (`Accepted`, or `Rejected` with `fieldErrors` and a `message`).
 - `onClose(reason)`: the panel is gone, `reason` is a `CloseReason` (`KitStopped` when the kit stops). This holds for a resource that does not declare `dependency 'omk_ui'`: with the dependency, FiveM stops the resource with the kit, and `onClose` is not called.
 
-The Lua twin of this SDK is `lib/client.lua` in [`omk_ui`](https://github.com/openmemorykit/omk_ui#readme): same functions and same vocabularies, in the `OmkUi` table. A complete menu in both languages is in [`openmemorykit/omk-examples`](https://github.com/openmemorykit/omk-examples).
+The Lua twin of this SDK is `lib/client.lua` in [`omk_ui`](https://github.com/openmemorykit/omk_ui#readme): same functions and same vocabularies, in the `OmkUi` table. A complete menu in both languages is in [`openmemorykit/omk-examples`](https://github.com/openmemorykit/omk-examples), with [a guide to create a menu from scratch](https://github.com/openmemorykit/omk-examples/blob/main/docs/create-a-menu.md).
 
 ## Commands
 
@@ -109,7 +109,7 @@ Méthodes de `UiClient`, chacune rend un `CallResult` (`Done`, ou `Refused` avec
 - `closePanel(panelId)` : ferme un de tes panneaux, et ceux qui sont au-dessus.
 - `confirm(request)` : pose une question et rend une `Promise<boolean>` (`false` si le kit refuse, ou s'arrête).
 - `notify(notification)` : affiche une notification.
-- `addRadialEntry(entry, onSelect)` : ajoute une entrée au menu radial, enregistrée de nouveau si le kit redémarre (pour une ressource qui ne déclare pas `dependency 'omk_ui'` : avec la dépendance, FiveM arrête ta ressource avec le kit et ne la relance pas, donc tape `ensure <ta ressource>`).
+- `addRadialEntry(entry, onSelect)` : ajoute une entrée au menu radial. Si le kit redémarre, le SDK l'enregistre de nouveau, pour une ressource qui ne déclare pas `dependency 'omk_ui'`. Avec la dépendance, FiveM arrête ta ressource avec le kit et ne la relance pas : tape `ensure <ta ressource>`.
 - `removeRadialEntry(entryId)` : retire ton entrée radiale.
 - `showPrompt(prompt, onComplete)` : affiche une invite « Maintenir [E] » ; `onComplete` s'exécute à chaque fin de maintien de l'invite.
 - `hidePrompt(promptId)` : cache ton invite.
@@ -122,7 +122,7 @@ Gestionnaires (`PanelHandlers` pour les menus, `FormHandlers` pour les formulair
 - `onSubmit(values)` : un formulaire a été envoyé ; rend une promesse d'un `FormResult` (`Accepted`, ou `Rejected` avec `fieldErrors` et un `message`).
 - `onClose(reason)` : le panneau a disparu, `reason` est une `CloseReason` (`KitStopped` quand le kit s'arrête). Cela vaut pour une ressource qui ne déclare pas `dependency 'omk_ui'` : avec la dépendance, FiveM arrête la ressource avec le kit, et `onClose` n'est pas appelé.
 
-Le jumeau Lua de ce SDK est `lib/client.lua` dans [`omk_ui`](https://github.com/openmemorykit/omk_ui#readme) : mêmes fonctions et mêmes vocabulaires, dans la table `OmkUi`. Un menu complet dans les deux langages se trouve dans [`openmemorykit/omk-examples`](https://github.com/openmemorykit/omk-examples).
+Le jumeau Lua de ce SDK est `lib/client.lua` dans [`omk_ui`](https://github.com/openmemorykit/omk_ui#readme) : mêmes fonctions et mêmes vocabulaires, dans la table `OmkUi`. Un menu complet dans les deux langages se trouve dans [`openmemorykit/omk-examples`](https://github.com/openmemorykit/omk-examples), avec [un guide pour créer un menu de zéro](https://github.com/openmemorykit/omk-examples/blob/main/docs/creer-un-menu.md).
 
 ## Commandes
 
