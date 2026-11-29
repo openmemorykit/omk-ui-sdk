@@ -23,6 +23,12 @@ function probeDiagnostics(configFile: string, probeFile: string, source: string)
   return program.getSemanticDiagnostics(program.getSourceFile(probePath)).map((diagnostic) => diagnostic.code)
 }
 
+const GLOBALS_ABSENT_FROM_THE_GAME_CLIENT = [
+  ['structuredClone', 'export const copy = structuredClone({})\n'],
+  ['performance.now', 'export const now = performance.now()\n'],
+  ['queueMicrotask', 'queueMicrotask(() => undefined)\n'],
+]
+
 describe('sdk programs', () => {
   it('keeps sdk/core in the pure program, without any runtime types', () => {
     expect(pureConfig.include).toContain('src/sdk/core')
@@ -48,11 +54,11 @@ describe('sdk programs', () => {
     expect(probeDiagnostics('tsconfig.sdk.json', 'src/sdk/fivem/native-probe.ts', 'export const caller = GetInvokingResource()\n')).toEqual([])
   }, PROGRAM_TIMEOUT)
 
-  it.each([
-    ['structuredClone', 'export const copy = structuredClone({})\n'],
-    ['performance.now', 'export const now = performance.now()\n'],
-    ['queueMicrotask', 'queueMicrotask(() => undefined)\n'],
-  ])('refuses %s, absent from the V8 of the game client, in sdk/fivem', (_label, source) => {
+  it.each(GLOBALS_ABSENT_FROM_THE_GAME_CLIENT)('refuses %s, absent from the V8 of the game client, in sdk/fivem', (_label, source) => {
     expect(probeDiagnostics('tsconfig.sdk.json', 'src/sdk/fivem/runtime-probe.ts', source)).toEqual([CANNOT_FIND_NAME])
+  }, PROGRAM_TIMEOUT)
+
+  it.each(GLOBALS_ABSENT_FROM_THE_GAME_CLIENT)('refuses %s, absent from the V8 of the game client, in sdk/core', (_label, source) => {
+    expect(probeDiagnostics('tsconfig.pure.json', 'src/sdk/core/runtime-probe.ts', source)).toEqual([CANNOT_FIND_NAME])
   }, PROGRAM_TIMEOUT)
 })
