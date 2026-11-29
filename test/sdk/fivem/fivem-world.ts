@@ -4,7 +4,6 @@ import { CALL_DONE, KIT_RESOURCE, REPLY_EXPORT } from '@openmemorykit/ui/contrac
 
 export const CONSUMER_RESOURCE = 'notes'
 export const RESOURCE_STOP_EVENT = 'onResourceStop'
-export const ResourceState = { Started: 'started', Stopping: 'stopping', Stopped: 'stopped' } as const
 export const ONE_MINUTE = 60_000
 
 const CLIENT_KEY = Symbol.for('omk_ui.sdk')
@@ -23,7 +22,7 @@ export interface FivemWorld {
   readonly exportRegistrations: readonly string[]
   readonly pendingImmediates: () => number
   invokedBy(resource: unknown): void
-  kitStateIs(state: string): void
+  invokingResourceThrows(failure: Error): void
   advanceClock(milliseconds: number): void
   kitAnswers(name: string, handler: ExportHandler): void
   replyAs(resource: unknown, reply: unknown): unknown
@@ -62,8 +61,7 @@ export function createFivemWorld(): FivemWorld {
   const kitCalls: KitCall[] = []
   const exportRegistrations: string[] = []
   const immediates: (() => void)[] = []
-  let invoker: unknown = ''
-  let kitState: string = ResourceState.Started
+  let readInvoker = (): unknown => ''
   let clock = 0
   const kitAnswers = (name: string, handler: ExportHandler): void =>
     exportsFake.register(KIT_RESOURCE, name, (...args: never[]) => {
@@ -74,8 +72,7 @@ export function createFivemWorld(): FivemWorld {
   installExports(exportsFake.exports, exportRegistrations, ownExports)
   const consoleSpy = vi.spyOn(console, 'log').mockImplementation((line: unknown) => void lines.push(String(line)))
   const natives = installNatives({
-    GetInvokingResource: () => invoker,
-    GetResourceState: () => kitState,
+    GetInvokingResource: () => readInvoker(),
     GetGameTimer: () => clock,
     on: (event: string, handler: EventHandler) => events.on(event, handler),
     setImmediate: (task: () => void) => void immediates.push(task),
@@ -86,12 +83,12 @@ export function createFivemWorld(): FivemWorld {
     kitCalls,
     exportRegistrations,
     pendingImmediates: () => immediates.length,
-    invokedBy: (resource) => void (invoker = resource),
-    kitStateIs: (state) => void (kitState = state),
+    invokedBy: (resource) => void (readInvoker = () => resource),
+    invokingResourceThrows: (failure) => void (readInvoker = () => { throw failure }),
     advanceClock: (milliseconds) => void (clock += milliseconds),
     kitAnswers,
     replyAs: (resource, reply) => {
-      invoker = resource
+      readInvoker = () => resource
       const replyExport = ownExports.get(REPLY_EXPORT) as ((crossedReply: unknown) => unknown) | undefined
       if (replyExport === undefined) throw new Error(`No ${REPLY_EXPORT} registered by ${CONSUMER_RESOURCE}`)
       return replyExport(serialization.cross(reply))

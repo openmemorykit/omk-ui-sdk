@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { KIT_READY_EVENT, KIT_RESOURCE, KitExport, REPLY_EXPORT } from '@openmemorykit/ui/contract'
 import { SdkWarningKind, type KitGateway } from '@openmemorykit/ui/sdk/core'
 import { createFivemGateway } from '@openmemorykit/ui/sdk'
-import { createFivemWorld, ONE_MINUTE, RESOURCE_STOP_EVENT, ResourceState, type FivemWorld } from './fivem-world'
+import { createFivemWorld, ONE_MINUTE, RESOURCE_STOP_EVENT, type FivemWorld } from './fivem-world'
 
 const CHEATER = 'cheater'
 const FORGED_ATTEMPTS = 100
@@ -105,29 +105,39 @@ describe('onKitReady', () => {
 })
 
 describe('onKitStopped', () => {
-  it.each([[ResourceState.Stopping], [ResourceState.Stopped]])('keeps the stop of the kit when its state is %s', (state) => {
+  it.each([[null], [undefined], ['']])('keeps a stop of the kit triggered by the engine, with no invoking resource (%s)', (engine) => {
     const listener = vi.fn()
     gateway.onKitStopped(listener)
-    world.kitStateIs(state)
+    world.invokedBy(engine)
     world.emit(RESOURCE_STOP_EVENT, KIT_RESOURCE)
     expect(listener).toHaveBeenCalledOnce()
     expect(world.lines).toEqual([])
   })
 
-  it('ignores a forged stop of the kit while it is started, with one line per minute', () => {
+  it.each([[CHEATER], [KIT_RESOURCE]])('ignores a stop of the kit triggered from %s, with one line per minute naming it', (caller) => {
     const listener = vi.fn()
     gateway.onKitStopped(listener)
-    world.invokedBy(CHEATER)
+    world.invokedBy(caller)
     world.emit(RESOURCE_STOP_EVENT, KIT_RESOURCE)
     world.emit(RESOURCE_STOP_EVENT, KIT_RESOURCE)
     expect(listener).not.toHaveBeenCalled()
-    expect(world.lines).toEqual([forgedLine(RESOURCE_STOP_EVENT, CHEATER)])
+    expect(world.lines).toEqual([forgedLine(RESOURCE_STOP_EVENT, caller)])
   })
 
-  it.each([['another resource', 'garage'], ['a name that is not a string', { name: KIT_RESOURCE }], ['no name', undefined]])('ignores the stop of %s without a line', (_label, name) => {
+  it('trusts nothing when GetInvokingResource throws', () => {
+    const failure = new Error('invoking native broke')
     const listener = vi.fn()
     gateway.onKitStopped(listener)
-    world.kitStateIs(ResourceState.Stopping)
+    world.invokingResourceThrows(failure)
+    expect(() => world.emit(RESOURCE_STOP_EVENT, KIT_RESOURCE)).toThrow(failure)
+    expect(listener).not.toHaveBeenCalled()
+  })
+
+  it.each([['another resource', 'garage'], ['a name that is not a string', { name: KIT_RESOURCE }], ['no name', undefined]])('ignores the stop of %s without a line, from the engine or from a resource', (_label, name) => {
+    const listener = vi.fn()
+    gateway.onKitStopped(listener)
+    world.emit(RESOURCE_STOP_EVENT, name)
+    world.invokedBy(CHEATER)
     world.emit(RESOURCE_STOP_EVENT, name)
     expect(listener).not.toHaveBeenCalled()
     expect(world.lines).toEqual([])
