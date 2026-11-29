@@ -8,10 +8,15 @@ const CHEATER = 'cheater'
 const FORGED_ATTEMPTS = 100
 const REPLY = { kind: 'promptCompleted', promptId: 'press' }
 const NOT_A_NAME = 42
+const OTHER_CASE_CALLERS = ['OMK_UI', 'Omk_ui', ' omk_ui', 'omk_ui ']
+const FORGING_CALLERS = [CHEATER, '', undefined, null, NOT_A_NAME, ...OTHER_CASE_CALLERS]
 const NOTIFICATION = { title: 'Hi' }
 const SECOND_ARGUMENT = 2
 const HUGE_DETAIL_LENGTH = 10_000
-const PRINTED_LINE_MAX_LENGTH = 250
+const DETAIL_MAX_CODE_POINTS = 200
+const EMOJI = '\u{1F600}'
+const invalidReplyPrefix = '[omk_ui sdk] invalidReply: '
+const printedDetail = (line: string | undefined): string[] => Array.from(line?.slice(invalidReplyPrefix.length) ?? '')
 const forgedLine = (event: string, caller: string): string => `[omk_ui sdk] forgedCall: ${event} from ${caller}`
 
 let world: FivemWorld
@@ -55,7 +60,7 @@ describe('onReply', () => {
     expect(world.lines).toEqual([])
   })
 
-  it.each([[CHEATER], [''], [undefined], [null], [NOT_A_NAME]])('ignores a reply whose caller is %j', (caller) => {
+  it.each(FORGING_CALLERS.map((caller) => [caller]))('ignores a reply whose caller is %j', (caller) => {
     const listener = vi.fn()
     gateway.onReply(listener)
     expect(world.replyAs(caller, REPLY)).toBeUndefined()
@@ -93,14 +98,14 @@ describe('onKitReady', () => {
     expect(listener).toHaveBeenCalledOnce()
   })
 
-  it('ignores a ready event triggered by another resource, with one line per minute', () => {
+  it.each(FORGING_CALLERS.map((caller) => [caller]))('ignores a ready event whose caller is %j, with one line per minute', (caller) => {
     const listener = vi.fn()
     gateway.onKitReady(listener)
-    world.invokedBy(CHEATER)
+    world.invokedBy(caller)
     world.emit(KIT_READY_EVENT)
     world.emit(KIT_READY_EVENT)
     expect(listener).not.toHaveBeenCalled()
-    expect(world.lines).toEqual([forgedLine(KIT_READY_EVENT, CHEATER)])
+    expect(world.lines).toHaveLength(1)
   })
 })
 
@@ -114,7 +119,7 @@ describe('onKitStopped', () => {
     expect(world.lines).toEqual([])
   })
 
-  it.each([[CHEATER], [KIT_RESOURCE]])('ignores a stop of the kit triggered from %s, with one line per minute naming it', (caller) => {
+  it.each([[CHEATER], [KIT_RESOURCE], ...OTHER_CASE_CALLERS.map((caller) => [caller])])('ignores a stop of the kit triggered from %s, with one line per minute naming it', (caller) => {
     const listener = vi.fn()
     gateway.onKitStopped(listener)
     world.invokedBy(caller)
@@ -173,13 +178,42 @@ describe('warn', () => {
     expect(world.lines).toEqual(['[omk_ui sdk] unknownTarget: itemSelected:notes.list'])
   })
 
+  it('limits the version warning to one line per minute and leaves every other warning alone', () => {
+    const versionWarning = { kind: SdkWarningKind.InvalidCallResult, detail: 'version' }
+    gateway.warn(versionWarning)
+    gateway.warn(versionWarning)
+    gateway.warn({ kind: SdkWarningKind.InvalidCallResult, detail: 'callResult' })
+    gateway.warn({ kind: SdkWarningKind.InvalidCallResult, detail: 'callResult' })
+    world.advanceClock(ONE_MINUTE)
+    gateway.warn(versionWarning)
+    expect(world.lines).toEqual([
+      '[omk_ui sdk] invalidCallResult: version',
+      '[omk_ui sdk] invalidCallResult: callResult',
+      '[omk_ui sdk] invalidCallResult: callResult',
+      '[omk_ui sdk] invalidCallResult: version',
+    ])
+  })
+
   it('neutralizes colour codes, line breaks, control and bidirectional characters in the detail', () => {
     gateway.warn({ kind: SdkWarningKind.InvalidReply, detail: '^1red^^9\nnext\r\u0007\u202Eevil\u2066\u200B\u2028end' })
     expect(world.lines).toEqual(['[omk_ui sdk] invalidReply: ^ 1red^^ 9 next   evil   end'])
   })
 
-  it('bounds the length of the detail', () => {
+  it('bounds the detail to exactly 200 code points', () => {
     gateway.warn({ kind: SdkWarningKind.InvalidReply, detail: 'x'.repeat(HUGE_DETAIL_LENGTH) })
-    expect(world.lines[0]?.length).toBeLessThan(PRINTED_LINE_MAX_LENGTH)
+    expect(printedDetail(world.lines[0])).toEqual(Array.from('x'.repeat(DETAIL_MAX_CODE_POINTS)))
+  })
+
+  it('cuts between two code points, keeping an emoji whole at the cut and dropping it past the cut', () => {
+    const filler = 'x'.repeat(DETAIL_MAX_CODE_POINTS - 1)
+    gateway.warn({ kind: SdkWarningKind.InvalidReply, detail: `${filler}${EMOJI}tail` })
+    gateway.warn({ kind: SdkWarningKind.InvalidReply, detail: `${filler}x${EMOJI}tail` })
+    expect(printedDetail(world.lines[0])).toEqual([...Array.from(filler), EMOJI])
+    expect(printedDetail(world.lines[1])).toEqual(Array.from(`${filler}x`))
+  })
+
+  it('neutralizes a lone surrogate half', () => {
+    gateway.warn({ kind: SdkWarningKind.InvalidReply, detail: 'a\uD800b\uDC00c' })
+    expect(world.lines).toEqual([`${invalidReplyPrefix}a b c`])
   })
 })

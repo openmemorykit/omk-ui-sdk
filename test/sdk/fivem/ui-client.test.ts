@@ -21,6 +21,8 @@ import { createFivemWorld, ONE_MINUTE, RESOURCE_STOP_EVENT, type FivemWorld } fr
 const CHEATER = 'cheater'
 const FORGED_ATTEMPTS = 100
 const KIT_VERSION_EXPORT = 'version'
+const POLLS = 100
+const VERSION_WARNING = '[omk_ui sdk] invalidCallResult: version'
 const LIST: MenuPanel = { version: ContractVersion.V1, kind: PanelKind.Menu, id: 'notes.list', title: 'Notes', items: [{ kind: ItemKind.Link, id: 'notes.first', label: 'First' }] }
 const ENTRY: RadialEntry = { version: ContractVersion.V1, id: 'notes.main', label: 'Notes', description: 'Your notes', icon: IconName.Settings }
 const SELECTED = { kind: ReplyKind.ItemSelected, panelId: LIST.id, itemId: 'notes.first' }
@@ -42,7 +44,7 @@ describe('createUiClient', () => {
     expect(world.kitCalls).toEqual([{ name: KitExport.OpenPanel, args: [LIST] }])
   })
 
-  it('returns Refused when the kit export is missing', () => {
+  it('returns Refused when the kit export throws', () => {
     const client = createUiClient()
     world.kitAnswers(KitExport.Notify, () => {
       throw new Error('No such export notify in resource omk_ui')
@@ -130,5 +132,17 @@ describe('createUiClient', () => {
 
   it('returns null as version when the kit export throws', () => {
     expect(createUiClient().version()).toBeNull()
+  })
+
+  it('prints one warning per minute at most to a resource polling version while the kit is away', () => {
+    const client = createUiClient()
+    for (let poll = 0; poll < POLLS; poll += 1) {
+      expect(client.version()).toBeNull()
+      world.advanceClock(ONE_MINUTE / POLLS - 1)
+    }
+    expect(world.lines).toEqual([VERSION_WARNING])
+    world.advanceClock(POLLS)
+    client.version()
+    expect(world.lines).toEqual([VERSION_WARNING, VERSION_WARNING])
   })
 })

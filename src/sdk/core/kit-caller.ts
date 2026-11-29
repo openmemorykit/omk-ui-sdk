@@ -1,11 +1,13 @@
+import * as v from 'valibot'
 import {
   CallResultSchema,
-  CallStatus,
   ContractErrorCode,
+  CallStatus,
   refusedCall,
   type CallResult,
   type ContractError,
   type KitExport,
+  type KitQuery,
 } from '../../contract'
 import { validateContract, ValidationStatus } from '../../validation'
 import { SdkWarningKind, type KitGateway } from './kit-gateway'
@@ -22,22 +24,29 @@ export function isDone(result: CallResult): boolean {
   return result.status === CallStatus.Done
 }
 
+export function readAnswer<Schema extends v.GenericSchema>(
+  gateway: KitGateway,
+  name: KitExport | KitQuery,
+  args: readonly unknown[],
+  schema: Schema,
+  warningDetail: string,
+): v.InferOutput<Schema> | undefined {
+  let answer: unknown
+  try {
+    answer = gateway.call(name, args)
+  } catch {
+    answer = undefined
+  }
+  const checked = validateContract(schema, answer)
+  if (checked.status === ValidationStatus.Accepted) return checked.value
+  gateway.warn({ kind: SdkWarningKind.InvalidCallResult, detail: warningDetail })
+  return undefined
+}
+
 export type KitCaller = (name: KitExport, args: readonly unknown[]) => CallResult
 
 export function createKitCaller(gateway: KitGateway): KitCaller {
-  const unreadable = (): CallResult => {
-    gateway.warn({ kind: SdkWarningKind.InvalidCallResult, detail: CALL_RESULT_DETAIL })
-    return refusedCall([{ path: '', code: ContractErrorCode.WrongType, detail: CALL_RESULT_DETAIL }])
-  }
-
-  return (name, args) => {
-    let answer: unknown
-    try {
-      answer = gateway.call(name, args)
-    } catch {
-      return unreadable()
-    }
-    const checked = validateContract(CallResultSchema, answer)
-    return checked.status === ValidationStatus.Accepted ? checked.value : unreadable()
-  }
+  return (name, args) =>
+    readAnswer(gateway, name, args, CallResultSchema, CALL_RESULT_DETAIL) ??
+    refusedCall([{ path: '', code: ContractErrorCode.WrongType, detail: CALL_RESULT_DETAIL }])
 }

@@ -3,4 +3,4 @@ export type { FormHandlers, KitGateway, PanelHandlers, SdkWarning } from './kit-
 export { PANEL_INSTANCES_MAX } from './panel-instances'
 export { REPLY_QUEUE_MAX_LENGTH } from './reply-queue'
 export { createUiClientCore } from './ui-client-core'
-export type { UiClient } from './ui-client'
+export type { KitVersion, UiClient } from './ui-client'
