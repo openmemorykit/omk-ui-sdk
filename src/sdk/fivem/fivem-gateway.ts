@@ -4,8 +4,7 @@ import { createForgedCallLimiter, type ForgedCallLimiter } from './forged-call-l
 import { warningLine } from './warning-line'
 
 const RESOURCE_STOP_EVENT = 'onResourceStop'
-const ResourceState = { Stopping: 'stopping', Stopped: 'stopped' } as const
-const KIT_STOP_STATES: readonly string[] = [ResourceState.Stopping, ResourceState.Stopped]
+const NO_INVOKING_RESOURCE = ''
 
 type KitExportFunction = (...args: readonly unknown[]) => unknown
 
@@ -27,11 +26,16 @@ function fromKitOnly(event: string, forgedCalls: ForgedCallLimiter, listener: (p
   }
 }
 
+function triggeredByTheEngine(caller: unknown): boolean {
+  return caller === null || caller === undefined || caller === NO_INVOKING_RESOURCE
+}
+
 function onKitStop(forgedCalls: ForgedCallLimiter, listener: () => void): (resourceName: unknown) => void {
   return (resourceName) => {
     if (resourceName !== KIT_RESOURCE) return
-    if (KIT_STOP_STATES.includes(GetResourceState(KIT_RESOURCE))) listener()
-    else forgedCalls.report(RESOURCE_STOP_EVENT, GetInvokingResource())
+    const caller: unknown = GetInvokingResource()
+    if (triggeredByTheEngine(caller)) listener()
+    else forgedCalls.report(RESOURCE_STOP_EVENT, caller)
   }
 }
 

@@ -16,7 +16,7 @@ import {
   type RadialEntry,
 } from '@openmemorykit/ui/contract'
 import { createUiClient } from '@openmemorykit/ui/sdk'
-import { createFivemWorld, ONE_MINUTE, RESOURCE_STOP_EVENT, ResourceState, type FivemWorld } from './fivem-world'
+import { createFivemWorld, ONE_MINUTE, RESOURCE_STOP_EVENT, type FivemWorld } from './fivem-world'
 
 const CHEATER = 'cheater'
 const FORGED_ATTEMPTS = 100
@@ -80,7 +80,7 @@ describe('createUiClient', () => {
     expect(radialRegistrations()).toBe(1)
   })
 
-  it('ignores a forged stop of the kit while the kit is started', () => {
+  it('ignores a stop of the kit triggered by another resource', () => {
     const closed = vi.fn()
     createUiClient().openMenu(LIST, { onClose: closed })
     world.invokedBy(CHEATER)
@@ -89,10 +89,9 @@ describe('createUiClient', () => {
     expect(closed).not.toHaveBeenCalled()
   })
 
-  it('closes every panel with kitStopped when the kit really stops', () => {
+  it('closes every panel with kitStopped when the engine stops the kit, with no invoking resource', () => {
     const closed = vi.fn()
     createUiClient().openMenu(LIST, { onClose: closed })
-    world.kitStateIs(ResourceState.Stopping)
     world.invokedBy(null)
     world.emit(RESOURCE_STOP_EVENT, KIT_RESOURCE)
     world.runImmediates()
