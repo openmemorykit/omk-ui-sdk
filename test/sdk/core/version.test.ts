@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { SdkWarningKind } from '@openmemorykit/ui/sdk/core'
-import { setup } from './fake-gateway'
+import { SdkWarningKind, type KitVersion } from '@openmemorykit/ui/sdk/core'
+import { readKitVersion } from '../../../src/sdk/core/kit-version'
+import { createFakeGateway, setup } from './fake-gateway'
 
 const KIT_VERSION_EXPORT = 'version'
 const KIT_VERSION = { kit: '0.4.0', contract: [1] }
@@ -9,7 +10,8 @@ describe('version', () => {
   it('asks the kit export version without arguments and returns its answer', () => {
     const { gateway, client } = setup()
     gateway.answerWith(KIT_VERSION_EXPORT, () => KIT_VERSION)
-    expect(client.version()).toEqual(KIT_VERSION)
+    const version: KitVersion | null = client.version()
+    expect(version).toEqual(KIT_VERSION)
     expect(gateway.calls).toEqual([{ name: KIT_VERSION_EXPORT, args: [] }])
     expect(gateway.warnings).toEqual([])
   })
@@ -45,5 +47,14 @@ describe('version', () => {
     gateway.answerWith(KIT_VERSION_EXPORT, () => answer)
     expect(client.version()).toBeNull()
     expect(gateway.warnings.map((warning) => warning.kind)).toEqual([SdkWarningKind.InvalidCallResult])
+  })
+
+  it('reads the version through the same guarded call as every other kit call', () => {
+    const gateway = createFakeGateway()
+    gateway.answerWith(KIT_VERSION_EXPORT, () => KIT_VERSION)
+    expect(readKitVersion(gateway)).toEqual(KIT_VERSION)
+    gateway.answerWith(KIT_VERSION_EXPORT, () => 'garbage')
+    expect(readKitVersion(gateway)).toBeNull()
+    expect(gateway.warnings).toEqual([{ kind: SdkWarningKind.InvalidCallResult, detail: KIT_VERSION_EXPORT }])
   })
 })

@@ -8,7 +8,7 @@ export default defineConfig({
     server: { deps: { inline: [/@openmemorykit\//] } },
     coverage: {
       provider: 'v8',
-      include: ['src/validation/**', 'src/sdk/core/**'],
+      include: ['src/validation/**', 'src/sdk/core/**', 'src/sdk/fivem/**'],
       thresholds: { lines: 95, branches: 95 },
     },
   },

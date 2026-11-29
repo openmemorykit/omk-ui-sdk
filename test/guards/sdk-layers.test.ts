@@ -1,6 +1,5 @@
-import { ESLint } from 'eslint'
-import tseslint from 'typescript-eslint'
 import { describe, expect, it } from 'vitest'
+import { ruleErrors, ruleOfConfig } from './rule-probe'
 
 const TYPED_LINT_TIMEOUT = 30_000
 const RESTRICTED_IMPORTS = 'no-restricted-imports'
@@ -8,24 +7,15 @@ const coreFile = 'src/sdk/core/ui-client-core.ts'
 const coreProbe = 'src/sdk/core/layer-probe.ts'
 const fivemProbe = 'src/sdk/fivem/layer-probe.ts'
 
-const RULE_OFF = 'off'
-
-async function restrictedImportsRuleFor(file: string): Promise<unknown> {
-  const config = (await new ESLint().calculateConfigForFile(file)) as { rules?: Record<string, unknown> }
-  return config.rules?.[RESTRICTED_IMPORTS] ?? RULE_OFF
-}
-
-async function restrictedImportErrors(source: string, rule: unknown, filePath: string): Promise<number> {
-  const eslint = new ESLint({
-    overrideConfigFile: true,
-    overrideConfig: [{ files: ['**/*.ts'], languageOptions: { parser: tseslint.parser }, rules: { [RESTRICTED_IMPORTS]: rule as 'error' } }],
-  })
-  const [result] = await eslint.lintText(source, { filePath })
-  return result?.messages.filter((message) => message.ruleId === RESTRICTED_IMPORTS).length ?? 0
-}
+const restrictedImportsRuleFor = (file: string): Promise<unknown> => ruleOfConfig(file, RESTRICTED_IMPORTS)
+const restrictedImportErrors = (source: string, rule: unknown, filePath: string): Promise<number> => ruleErrors(source, RESTRICTED_IMPORTS, rule, filePath)
 
 describe('sdk layers', () => {
   it.each([
+    ['..'],
+    ['../index'],
+    ['../../sdk'],
+    ['../../sdk/index'],
     ['../fivem'],
     ['../fivem/ui-client'],
     ['../fivem/fivem-gateway'],

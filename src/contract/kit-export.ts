@@ -14,3 +14,6 @@ export const KitExport = {
   HidePrompt: 'hidePrompt',
 } as const
 export type KitExport = ValueOf<typeof KitExport>
+
+export const KitQuery = { Version: 'version', IsOpen: 'isOpen' } as const
+export type KitQuery = ValueOf<typeof KitQuery>

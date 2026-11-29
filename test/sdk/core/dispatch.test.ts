@@ -107,6 +107,17 @@ describe('distribution', () => {
     expect(completed).toBe(TWO_COMPLETIONS)
   })
 
+  it('replaces the handler of a prompt shown again with the same id, keeping only the newest', () => {
+    const { gateway, client } = setup()
+    const completions: string[] = []
+    const prompt = { version: ContractVersion.V1, id: 'press', label: 'Press', mode: PromptMode.Press }
+    client.showPrompt(prompt, () => completions.push('first'))
+    client.showPrompt(prompt, () => completions.push('second'))
+    gateway.emitReply({ kind: ReplyKind.PromptCompleted, promptId: 'press' })
+    gateway.flushDeferred()
+    expect(completions).toEqual(['second'])
+  })
+
   it('keeps panel handlers when closePanel is acknowledged, until PanelClosed', () => {
     const { gateway, client } = setup()
     const closed: string[] = []

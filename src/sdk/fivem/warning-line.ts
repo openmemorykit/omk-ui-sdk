@@ -1,6 +1,6 @@
 const WARNING_PREFIX = '[omk_ui sdk]'
 const DETAIL_MAX_LENGTH = 200
-const CONTROL_CHARACTERS = /[\p{Cc}\p{Cf}\u2028\u2029]/gu
+const CONTROL_CHARACTERS = /[\p{Cc}\p{Cf}\p{Cs}\u2028\u2029]/gu
 const COLOUR_CODE = /\^(?=\d)/g
 const NEUTRAL_CHARACTER = ' '
 const NEUTRAL_COLOUR_CODE = '^ '
