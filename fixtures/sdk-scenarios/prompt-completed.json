@@ -8,8 +8,8 @@
     {"expectHandlers": [{"target": "prompt:notes.prompt", "handler": "onComplete", "args": []}]},
     {"reply": {"kind": "promptCompleted", "promptId": "notes.prompt"}},
     {"flush": true},
-    {"expectHandlers": []},
+    {"expectHandlers": [{"target": "prompt:notes.prompt", "handler": "onComplete", "args": []}]},
     {"expectKitCalls": [{"name": "showPrompt", "args": [{"version": 1, "id": "notes.prompt", "label": "Count notes", "mode": "hold"}]}]},
-    {"expectWarnings": ["unknownTarget"]}
+    {"expectWarnings": []}
   ]
 }

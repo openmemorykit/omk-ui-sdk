@@ -7,6 +7,7 @@ const THIRD_SUBMISSION = 3
 const SEVENTH_SUBMISSION = 7
 const SUBMISSION_ID = 42
 const THREE_REPLIES = 3
+const TWO_COMPLETIONS = 2
 const REJECTED_WITHOUT_DETAIL = { outcome: FormOutcome.Rejected }
 
 describe('deferred delivery', () => {
@@ -91,7 +92,7 @@ describe('distribution', () => {
     expect(selected).toEqual(['x'])
   })
 
-  it('delivers a prompt completion once, and not after hidePrompt', () => {
+  it('delivers every prompt completion while the prompt is shown, and none after hidePrompt', () => {
     const { gateway, client } = setup()
     let completed = 0
     const prompt = { version: ContractVersion.V1, id: 'press', label: 'Press', mode: PromptMode.Press }
@@ -99,12 +100,11 @@ describe('distribution', () => {
     gateway.emitReply({ kind: ReplyKind.PromptCompleted, promptId: 'press' })
     gateway.emitReply({ kind: ReplyKind.PromptCompleted, promptId: 'press' })
     gateway.flushDeferred()
-    expect(completed).toBe(1)
-    client.showPrompt(prompt, () => (completed += 1))
+    expect(completed).toBe(TWO_COMPLETIONS)
     client.hidePrompt('press')
     gateway.emitReply({ kind: ReplyKind.PromptCompleted, promptId: 'press' })
     gateway.flushDeferred()
-    expect(completed).toBe(1)
+    expect(completed).toBe(TWO_COMPLETIONS)
   })
 
   it('keeps panel handlers when closePanel is acknowledged, until PanelClosed', () => {

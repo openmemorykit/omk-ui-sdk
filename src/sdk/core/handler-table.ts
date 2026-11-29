@@ -22,7 +22,7 @@ export interface HandlerTable {
   addConfirm(confirmId: string, settle: (confirmed: boolean) => void): void
   takeConfirm(confirmId: string): ((confirmed: boolean) => void) | undefined
   addPrompt(promptId: string, onComplete: () => void): void
-  takePrompt(promptId: string): (() => void) | undefined
+  prompt(promptId: string): (() => void) | undefined
   removePrompt(promptId: string): void
   addRadial(registration: RadialRegistration): void
   radial(entryId: string): RadialRegistration | undefined
@@ -50,7 +50,7 @@ export function createHandlerTable(): HandlerTable {
     },
     takeConfirm: (confirmId) => confirms.take(confirmId),
     addPrompt: (promptId, onComplete) => prompts.set(promptId, onComplete),
-    takePrompt: (promptId) => prompts.take(promptId),
+    prompt: (promptId) => prompts.get(promptId),
     removePrompt: (promptId) => prompts.delete(promptId),
     addRadial: (registration) => {
       radials.delete(registration.entry.id)

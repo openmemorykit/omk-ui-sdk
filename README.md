@@ -39,7 +39,7 @@ Methods of `UiClient`, each returns a `CallResult` (`Done`, or `Refused` with th
 - `notify(notification)`: shows a notification.
 - `addRadialEntry(entry, onSelect)`: adds an entry to the radial menu, registered again if the kit restarts (for a resource that does not declare `dependency 'omk_ui'`: with the dependency, FiveM stops your resource with the kit and does not start it again, so type `ensure <your resource>`).
 - `removeRadialEntry(entryId)`: removes your radial entry.
-- `showPrompt(prompt, onComplete)`: shows a "Hold [E]" prompt; `onComplete` runs for one completion.
+- `showPrompt(prompt, onComplete)`: shows a "Hold [E]" prompt; `onComplete` runs each time the prompt is completed.
 - `hidePrompt(promptId)`: hides your prompt.
 - `version()`: the versions of the kit, `{ kit, contract }`, or `null` if it does not answer (no `CallResult`).
 
@@ -111,7 +111,7 @@ Méthodes de `UiClient`, chacune rend un `CallResult` (`Done`, ou `Refused` avec
 - `notify(notification)` : affiche une notification.
 - `addRadialEntry(entry, onSelect)` : ajoute une entrée au menu radial, enregistrée de nouveau si le kit redémarre (pour une ressource qui ne déclare pas `dependency 'omk_ui'` : avec la dépendance, FiveM arrête ta ressource avec le kit et ne la relance pas, donc tape `ensure <ta ressource>`).
 - `removeRadialEntry(entryId)` : retire ton entrée radiale.
-- `showPrompt(prompt, onComplete)` : affiche une invite « Maintenir [E] » ; `onComplete` sert pour une seule fin de maintien.
+- `showPrompt(prompt, onComplete)` : affiche une invite « Maintenir [E] » ; `onComplete` s'exécute à chaque fin de maintien de l'invite.
 - `hidePrompt(promptId)` : cache ton invite.
 - `version()` : les versions du kit, `{ kit, contract }`, ou `null` s'il ne répond pas (pas de `CallResult`).
 

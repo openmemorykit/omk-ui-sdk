@@ -79,7 +79,7 @@ export function createReplyDispatcher(gateway: KitGateway, table: HandlerTable, 
         return registration === undefined ? unknownTarget(reply.kind, reply.entryId) : registration.onSelect(reply.childId)
       }
       case ReplyKind.PromptCompleted: {
-        const onComplete = table.takePrompt(reply.promptId)
+        const onComplete = table.prompt(reply.promptId)
         return onComplete === undefined ? unknownTarget(reply.kind, reply.promptId) : onComplete()
       }
     }
