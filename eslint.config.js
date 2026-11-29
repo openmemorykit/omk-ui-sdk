@@ -15,9 +15,15 @@ const noComments = {
 }
 
 const stringComparison = 'BinaryExpression[operator=/^[=!]==?$/]:not([left.operator="typeof"]) > Literal[raw=/^[\'"]/]'
-const restrictedImports = (groups, message) => ['error', { patterns: [{ group: groups, message }] }]
+const restrictedImports = (groups, message, ...extraPatterns) => ['error', { patterns: [{ group: groups, message }, ...extraPatterns] }]
 const citizenfx = '@citizenfx/*'
 const forbidden = (...names) => names.flatMap((name) => [`**/${name}`, `**/${name}/**`])
+const valibotActions = (names, reason) => names.map((property) => ({ object: 'v', property, message: `v.${property} ${reason}` }))
+const valibotEncoderActions = [
+  ...valibotActions(['bytes', 'minBytes', 'maxBytes', 'notBytes'], 'compte avec TextEncoder, absent du V8 du jeu côté client.'),
+  ...valibotActions(['graphemes', 'minGraphemes', 'maxGraphemes', 'notGraphemes', 'words', 'minWords', 'maxWords', 'notWords'], 's\'appuie sur Intl.Segmenter, non vérifié dans le V8 du jeu côté client.'),
+]
+const barrelOfSdk = '^\\.\\.(/index)?$'
 const pureLayers = ['src/{contract,validation}/**/*.ts']
 const projects = ['pure', 'test', 'sdk', 'test.sdk'].map((name) => `./tsconfig.${name}.json`)
 
@@ -58,8 +64,9 @@ export default defineConfig(
     ignores: ['src/sdk/fivem/**'],
     rules: { 'no-restricted-imports': restrictedImports([citizenfx], 'Les natives restent dans sdk/fivem.') },
   },
+  { files: ['src/**/*.ts'], rules: { 'no-restricted-properties': ['error', ...valibotEncoderActions] } },
   { files: pureLayers, rules: { 'no-restricted-imports': restrictedImports([citizenfx, ...forbidden('client', 'server', 'infrastructure', 'sdk'), '@openmemorykit/ui/sdk*'], 'Contrat et validation restent purs.') } },
-  { files: ['src/sdk/core/**/*.ts'], rules: { 'no-restricted-imports': restrictedImports([citizenfx, ...forbidden('fivem'), '@openmemorykit/ui/sdk'], 'Le coeur du SDK n\'importe pas la couche FiveM.') } },
+  { files: ['src/sdk/core/**/*.ts'], rules: { 'no-restricted-imports': restrictedImports([citizenfx, ...forbidden('fivem', 'sdk'), '@openmemorykit/ui/sdk'], 'Le coeur du SDK n\'importe pas la couche FiveM.', { regex: barrelOfSdk, message: 'Le coeur du SDK n\'importe pas le baril du SDK.' }) } },
   { ...compat.configs['flat/recommended'], files: pureLayers, settings: { lintAllEsApis: true } },
   { files: ['test/**/*.ts'], rules: { 'max-lines-per-function': 'off' } },
 )
