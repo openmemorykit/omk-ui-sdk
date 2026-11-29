@@ -1,13 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { IdentifierSchema } from '@openmemorykit/ui/contract'
 import { validateContract, ValidationStatus } from '@openmemorykit/ui/validation'
+import { createCoreHost } from './scenario-host'
 import { parseScenario, runScenario } from './scenario-runner'
-
-declare global {
-  interface ImportMeta {
-    glob(pattern: string, options: { readonly eager: true; readonly query: '?raw'; readonly import: 'default' }): Readonly<Record<string, string>>
-  }
-}
 
 const SCENARIO_TEXTS = import.meta.glob('../../../fixtures/sdk-scenarios/*.json', { eager: true, query: '?raw', import: 'default' })
 const SCENARIO_FILES = Object.entries(SCENARIO_TEXTS).map(([path, text]) => ({ name: path.split('/').pop()?.replace(/\.json$/, '') ?? path, text }))
@@ -30,6 +25,7 @@ const COVERED_BY_THE_BRIEF = [
   'radial-select-with-child',
   'radial-select-without-child',
   'prompt-completed',
+  'prompt-replaced',
   'unknown-target-reply',
   'kit-stopped-closes-everything',
   'kit-stopped-settles-confirm-false',
@@ -114,6 +110,14 @@ describe('scenario runner', () => {
     ['a wrong result', { expectResult: { status: 'refused', errors: [] } }],
   ])('fails on %s', async (_label, expectation) => {
     await expect(runScenario(parseScenario(scenarioOf(openMenu, select, { flush: true }, expectation)))).rejects.toThrow()
+  })
+
+  it('fails when a forged reply reaches a handler', async () => {
+    const forgingHost = (): ReturnType<typeof createCoreHost> => {
+      const host = createCoreHost()
+      return { ...host, forgedReply: host.reply }
+    }
+    await expect(runScenario(parseScenario(scenarioOf(openMenu, { forgedReply: select.reply }, { flush: true }, { expectHandlers: [] }, { expectWarnings: [] })), forgingHost)).rejects.toThrow('a forged reply was acted upon')
   })
 
   it('runs nothing before a flush', async () => {

@@ -11,8 +11,9 @@ import {
   type Prompt,
   type RadialEntry,
 } from '@openmemorykit/ui/contract'
-import type { FormHandlers, PanelHandlers, UiClient } from '@openmemorykit/ui/sdk/core'
-import { setup, type FakeGateway } from './fake-gateway'
+import type { FormHandlers, PanelHandlers } from '@openmemorykit/ui/sdk/core'
+import { createCell, createCursor, type Cell, type Cursor } from './scenario-cells'
+import { createCoreHost, type ScenarioHost } from './scenario-host'
 
 const CallName = {
   OpenMenu: 'openMenu',
@@ -59,18 +60,8 @@ interface HandlerCall {
   readonly args: readonly unknown[]
 }
 
-interface Cell<Value> {
-  get(): Value
-  set(value: Value): void
-}
-
-interface Cursor {
-  take<Item>(items: readonly Item[]): readonly Item[]
-}
-
 interface World {
-  readonly gateway: FakeGateway
-  readonly client: UiClient
+  readonly host: ScenarioHost
   readonly openings: Map<string, number>
   readonly handlerCalls: HandlerCall[]
   readonly lastOutcome: Cell<Outcome>
@@ -168,7 +159,7 @@ function done(value: unknown): Outcome {
 function pendingConfirm(world: World, request: unknown): Outcome {
   const outcome: Outcome = { settled: false, value: undefined }
   const target = `${TargetKind.Confirm}:${identifierOf(request)}`
-  void world.client.confirm(request as ConfirmRequest).then((confirmed) => {
+  void world.host.client.confirm(request as ConfirmRequest).then((confirmed) => {
     outcome.settled = true
     outcome.value = confirmed
     record(world, target, HandlerName.Resolve, [confirmed])
@@ -179,48 +170,27 @@ function pendingConfirm(world: World, request: unknown): Outcome {
 type CallRunner = (world: World, args: readonly unknown[], scriptedResults: readonly unknown[]) => Outcome
 
 const CALLS: Readonly<Record<CallName, CallRunner>> = {
-  [CallName.OpenMenu]: (world, [panel]) => done(world.client.openMenu(panel as MenuPanel, menuHandlers(world, panelTarget(world, panel)))),
+  [CallName.OpenMenu]: (world, [panel]) => done(world.host.client.openMenu(panel as MenuPanel, menuHandlers(world, panelTarget(world, panel)))),
   [CallName.PushMenu]: (world, [panel, parentId]) =>
-    done(world.client.pushMenu(panel as MenuPanel, parentId as string, menuHandlers(world, panelTarget(world, panel)))),
+    done(world.host.client.pushMenu(panel as MenuPanel, parentId as string, menuHandlers(world, panelTarget(world, panel)))),
   [CallName.OpenForm]: (world, [panel], scriptedResults) =>
-    done(world.client.openForm(panel as FormPanel, formHandlers(world, panelTarget(world, panel), scriptedResults))),
-  [CallName.UpdatePanel]: (world, [panel]) => done(world.client.updatePanel(panel as Panel)),
-  [CallName.ClosePanel]: (world, [panelId]) => done(world.client.closePanel(panelId as string)),
+    done(world.host.client.openForm(panel as FormPanel, formHandlers(world, panelTarget(world, panel), scriptedResults))),
+  [CallName.UpdatePanel]: (world, [panel]) => done(world.host.client.updatePanel(panel as Panel)),
+  [CallName.ClosePanel]: (world, [panelId]) => done(world.host.client.closePanel(panelId as string)),
   [CallName.Confirm]: (world, [request]) => pendingConfirm(world, request),
-  [CallName.Notify]: (world, [notification]) => done(world.client.notify(notification as Notification)),
-  [CallName.AddRadialEntry]: (world, [entry]) => done(world.client.addRadialEntry(entry as RadialEntry, radialHandler(world, entry))),
-  [CallName.RemoveRadialEntry]: (world, [entryId]) => done(world.client.removeRadialEntry(entryId as string)),
+  [CallName.Notify]: (world, [notification]) => done(world.host.client.notify(notification as Notification)),
+  [CallName.AddRadialEntry]: (world, [entry]) => done(world.host.client.addRadialEntry(entry as RadialEntry, radialHandler(world, entry))),
+  [CallName.RemoveRadialEntry]: (world, [entryId]) => done(world.host.client.removeRadialEntry(entryId as string)),
   [CallName.ShowPrompt]: (world, [prompt]) =>
-    done(world.client.showPrompt(prompt as Prompt, () => record(world, `${TargetKind.Prompt}:${identifierOf(prompt)}`, HandlerName.OnComplete, []))),
-  [CallName.HidePrompt]: (world, [promptId]) => done(world.client.hidePrompt(promptId as string)),
+    done(world.host.client.showPrompt(prompt as Prompt, () => record(world, `${TargetKind.Prompt}:${identifierOf(prompt)}`, HandlerName.OnComplete, []))),
+  [CallName.HidePrompt]: (world, [promptId]) => done(world.host.client.hidePrompt(promptId as string)),
 }
 
 async function flush(world: World): Promise<void> {
   do {
-    world.gateway.flushDeferred()
+    world.host.runDeferred()
     await new Promise<void>((resolve) => setTimeout(resolve, 0))
-  } while (world.gateway.pendingTasks() > 0)
-}
-
-function createCell<Value>(initial: Value): Cell<Value> {
-  let current = initial
-  return {
-    get: () => current,
-    set: (value) => {
-      current = value
-    },
-  }
-}
-
-function createCursor(): Cursor {
-  let seen = 0
-  return {
-    take: (items) => {
-      const fresh = items.slice(seen)
-      seen = items.length
-      return fresh
-    },
-  }
+  } while (world.host.pendingTasks() > 0)
 }
 
 type StepRun<Schema extends v.GenericSchema> = (world: World, step: v.InferOutput<Schema>) => Promise<void> | void
@@ -232,21 +202,24 @@ const STEP_RUNS: { readonly [Name in keyof typeof StepSchemas]: StepRun<(typeof 
     expect(settled, 'the result is still pending: flush first').toBe(true)
     expect(normalized(value)).toEqual(normalized(step.expectResult))
   },
-  [StepName.Reply]: (world, step) => world.gateway.emitReply(step.reply),
+  [StepName.Reply]: (world, step) => world.host.reply(step.reply),
   [StepName.Flush]: flush,
   [StepName.ExpectHandlers]: (world, step) => {
     expect(normalized(world.cursors.handlerCalls.take(world.handlerCalls))).toEqual(normalized(step.expectHandlers))
   },
   [StepName.ExpectKitCalls]: (world, step) => {
-    const actual = world.cursors.kitCalls.take(world.gateway.calls).map(({ name, args }) => ({ name, args }))
-    expect(normalized(actual)).toEqual(normalized(step.expectKitCalls))
+    expect(normalized(world.cursors.kitCalls.take(world.host.kitCalls()))).toEqual(normalized(step.expectKitCalls))
   },
   [StepName.ExpectWarnings]: (world, step) => {
-    expect(world.cursors.warnings.take(world.gateway.warnings).map((warning) => warning.kind)).toEqual(step.expectWarnings)
+    expect(world.cursors.warnings.take(world.host.warningKinds())).toEqual(step.expectWarnings)
   },
-  [StepName.KitStopped]: (world) => world.gateway.emitStopped(),
-  [StepName.KitReady]: (world) => world.gateway.emitReady(),
-  [StepName.ForgedReply]: () => undefined,
+  [StepName.KitStopped]: (world) => world.host.kitStopped(),
+  [StepName.KitReady]: (world) => world.host.kitReady(),
+  [StepName.ForgedReply]: (world, step) => {
+    const before = { kitCalls: world.host.kitCalls().length, pendingTasks: world.host.pendingTasks() }
+    world.host.forgedReply(step.forgedReply)
+    expect({ kitCalls: world.host.kitCalls().length, pendingTasks: world.host.pendingTasks() }, 'a forged reply was acted upon').toEqual(before)
+  },
 }
 
 function compileStep(raw: unknown): Runnable {
@@ -267,17 +240,20 @@ export function parseScenario(text: string): Scenario {
   return { name, kitAnswers: kitAnswers ?? {}, steps, program: steps.map(compileStep) }
 }
 
-export async function runScenario(scenario: Scenario): Promise<void> {
-  const { gateway, client } = setup()
+export async function runScenario(scenario: Scenario, createHost: () => ScenarioHost = createCoreHost): Promise<void> {
+  const host = createHost()
   const answers = Object.entries(scenario.kitAnswers) as readonly (readonly [KitExport, unknown])[]
-  answers.forEach(([name, answer]) => gateway.answerWith(name, () => answer))
+  answers.forEach(([name, answer]) => host.answerWith(name, answer))
   const world: World = {
-    gateway,
-    client,
+    host,
     openings: new Map(),
     handlerCalls: [],
     lastOutcome: createCell(done(undefined)),
     cursors: { kitCalls: createCursor(), handlerCalls: createCursor(), warnings: createCursor() },
   }
-  for (const run of scenario.program) await run(world)
+  try {
+    for (const run of scenario.program) await run(world)
+  } finally {
+    host.dispose()
+  }
 }
