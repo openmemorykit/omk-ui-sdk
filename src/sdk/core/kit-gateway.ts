@@ -1,5 +1,5 @@
 import type { ValueOf } from '@openmemorykit/core/shared'
-import type { CloseReason, FieldValue, FormResult, KitExport } from '../../contract'
+import type { CloseReason, FieldValue, FormResult, KitExport, KitQuery } from '../../contract'
 
 export const SdkWarningKind = {
   InvalidReply: 'invalidReply',
@@ -9,9 +9,6 @@ export const SdkWarningKind = {
   InvalidCallResult: 'invalidCallResult',
 } as const
 export type SdkWarningKind = ValueOf<typeof SdkWarningKind>
-
-export const KitQuery = { Version: 'version' } as const
-export type KitQuery = ValueOf<typeof KitQuery>
 
 export interface SdkWarning {
   readonly kind: SdkWarningKind
