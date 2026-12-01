@@ -21,7 +21,7 @@ import { SdkWarningKind } from '@openmemorykit/ui/sdk/core'
 
 const JSON_INDENT = 2
 const FIXTURE_FILES = import.meta.glob('../../fixtures/vocabularies.json', { eager: true, query: '?raw', import: 'default' })
-const FIXTURE_COUNT = 1
+const FIXTURE_KEY = '../../fixtures/vocabularies.json'
 
 const VOCABULARIES: Readonly<Record<string, Readonly<Record<string, string | number>>>> = {
   ActionVariant,
@@ -78,7 +78,7 @@ describe('fixtures/vocabularies.json', () => {
   })
 
   it('is up to date with the TS sources (npm run fixtures:write rewrites it, and fails when it is missing)', async () => {
-    expect(Object.keys(FIXTURE_FILES), 'fixtures/vocabularies.json is missing: restore it with git, it is never created by a test run').toHaveLength(FIXTURE_COUNT)
+    expect(FIXTURE_FILES, 'fixtures/vocabularies.json is missing: restore it with git, it is never created by a test run').toHaveProperty([FIXTURE_KEY])
     await expect(vocabulariesAsJson()).toMatchFileSnapshot('../../fixtures/vocabularies.json')
   })
 })
