@@ -23,12 +23,14 @@ const valibotEncoderActions = [
   ...valibotActions(['bytes', 'minBytes', 'maxBytes', 'notBytes'], 'compte avec TextEncoder, absent du V8 du jeu côté client.'),
   ...valibotActions(['graphemes', 'minGraphemes', 'maxGraphemes', 'notGraphemes', 'words', 'minWords', 'maxWords', 'notWords'], 's\'appuie sur Intl.Segmenter, non vérifié dans le V8 du jeu côté client.'),
 ]
+const valibotNamedImport = "ImportDeclaration[source.value='valibot'][importKind!='type'] > ImportSpecifier"
+const valibotRenamedNamespace = "ImportDeclaration[source.value='valibot'] > ImportNamespaceSpecifier[local.name!='v']"
 const barrelOfSdk = '^\\.\\.(/index)?$'
 const pureLayers = ['src/{contract,validation}/**/*.ts']
 const projects = ['pure', 'test', 'sdk', 'test.sdk'].map((name) => `./tsconfig.${name}.json`)
 
 export default defineConfig(
-  { ignores: ['**/node_modules/', '**/coverage/', '**/tools/', 'eslint.config.js', '**/vitest.config.ts', 'test/guards/fixtures/**'] },
+  { ignores: ['**/node_modules/', '**/coverage/', 'tools/', 'eslint.config.js', '**/vitest.config.ts', 'test/guards/fixtures/**'] },
   js.configs.recommended,
   ...tseslint.configs.recommendedTypeChecked,
   {
@@ -48,6 +50,8 @@ export default defineConfig(
         { selector: stringComparison, message: 'Compare avec un membre de vocabulaire, pas une chaîne.' },
         { selector: 'SwitchCase > Literal[raw=/^[\'"]/]', message: 'Utilise un membre de vocabulaire dans les case.' },
         { selector: 'Literal[regex.flags=/v/]', message: 'Drapeau v absent de Chromium 103' },
+        { selector: valibotNamedImport, message: 'Importe valibot par import * as v : la garde des actions ne voit que v.' },
+        { selector: valibotRenamedNamespace, message: 'Nomme l\'espace de noms valibot v : la garde des actions ne voit que v.' },
       ],
       'id-length': ['error', { min: 3, properties: 'never', exceptions: ['x', 'y', 'z', 'id', 'ui', 'on', 'to', 'at', 'ok', 'v', '_'] }],
       'id-denylist': ['error', 'ctx', 'idx', 'msg', 'err', 'cb', 'evt', 'tmp', 'val', 'obj', 'arr', 'str', 'num', 'res', 'req', 'fn', 'm', 'e'],

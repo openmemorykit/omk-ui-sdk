@@ -25,3 +25,26 @@ describe('valibot actions the game client cannot run', () => {
     expect(await ruleErrors(probeOf('maxLength'), RESTRICTED_PROPERTIES, rule, `${folder}/probe.ts`)).toBe(0)
   }, TYPED_LINT_TIMEOUT)
 })
+
+describe('valibot imports that would dodge the action guard', () => {
+  const RESTRICTED_SYNTAX = 'no-restricted-syntax'
+  const PROBE = 'src/sdk/core/probe.ts'
+  const aliasedProbe = (alias: string): string => `import * as ${alias} from 'valibot'\nexport const Stack = ${alias}.string()\n`
+
+  it.each([
+    ['a named import of an action', `import { maxBytes } from 'valibot'\nexport const Limit = maxBytes\n`],
+    ['a namespace import under another name', aliasedProbe('valibot')],
+  ])('refuses %s', async (_label, source) => {
+    const rule = await ruleOfConfig(PROBE, RESTRICTED_SYNTAX)
+    expect(await ruleErrors(source, RESTRICTED_SYNTAX, rule, PROBE)).toBe(1)
+  }, TYPED_LINT_TIMEOUT)
+
+  it.each([
+    ['the namespace import named v', aliasedProbe('v')],
+    ['a type-only import', `import type { GenericSchema } from 'valibot'\nexport type Schema = GenericSchema\n`],
+    ['an import of another package', `import { printable } from '@openmemorykit/core/shared'\nexport const Clean = printable\n`],
+  ])('lets through %s', async (_label, source) => {
+    const rule = await ruleOfConfig(PROBE, RESTRICTED_SYNTAX)
+    expect(await ruleErrors(source, RESTRICTED_SYNTAX, rule, PROBE)).toBe(0)
+  }, TYPED_LINT_TIMEOUT)
+})

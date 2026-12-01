@@ -1,8 +1,8 @@
-import * as v from 'valibot'
+import type * as v from 'valibot'
 import {
   CallResultSchema,
-  ContractErrorCode,
   CallStatus,
+  ContractErrorCode,
   refusedCall,
   type CallResult,
   type ContractError,

@@ -4,7 +4,7 @@ UI contract, validation and SDK of OMK, an open source FiveM suite written in Ty
 
 ## Status
 
-Version 0.3.2. A FiveM resource can drive `omk_ui` from TypeScript through `createUiClient()` (`@openmemorykit/ui/sdk`), without writing HTML or raw export calls. Not published to npm: other OMK repositories depend on it through a Git tag.
+Version 0.4.0. A FiveM resource can drive `omk_ui` from TypeScript through `createUiClient()` (`@openmemorykit/ui/sdk`), without writing HTML or raw export calls. Not published to npm: other OMK repositories depend on it through a Git tag.
 
 ## Layout
 
@@ -41,7 +41,7 @@ Methods of `UiClient`, each returns a `CallResult` (`Done`, or `Refused` with th
 - `removeRadialEntry(entryId)`: removes your radial entry.
 - `showPrompt(prompt, onComplete)`: shows a "Hold [E]" prompt; `onComplete` runs each time the prompt is completed.
 - `hidePrompt(promptId)`: hides your prompt.
-- `version()`: the versions of the kit, `{ kit, contract }`, or `null` if it does not answer (no `CallResult`).
+- `version()`: the versions of the kit, `{ kit, contract }`, or `null` if it does not answer (no `CallResult`). `contract` lists the contract versions (`ContractVersion`) that both the kit and this SDK know.
 
 Handlers (`PanelHandlers` for menus, `FormHandlers` for forms), all optional except `onSubmit`:
 
@@ -76,7 +76,7 @@ Contrat d'interface, validation et SDK d'OMK, une suite FiveM open source écrit
 
 ## État
 
-Version 0.3.2. Une ressource FiveM peut piloter `omk_ui` en TypeScript par `createUiClient()` (`@openmemorykit/ui/sdk`), sans écrire de HTML ni d'appel brut d'export. Non publié sur npm : les autres dépôts OMK en dépendent par une étiquette Git.
+Version 0.4.0. Une ressource FiveM peut piloter `omk_ui` en TypeScript par `createUiClient()` (`@openmemorykit/ui/sdk`), sans écrire de HTML ni d'appel brut d'export. Non publié sur npm : les autres dépôts OMK en dépendent par une étiquette Git.
 
 ## Arborescence
 
@@ -113,7 +113,7 @@ Méthodes de `UiClient`, chacune rend un `CallResult` (`Done`, ou `Refused` avec
 - `removeRadialEntry(entryId)` : retire ton entrée radiale.
 - `showPrompt(prompt, onComplete)` : affiche une invite « Maintenir [E] » ; `onComplete` s'exécute à chaque fin de maintien de l'invite.
 - `hidePrompt(promptId)` : cache ton invite.
-- `version()` : les versions du kit, `{ kit, contract }`, ou `null` s'il ne répond pas (pas de `CallResult`).
+- `version()` : les versions du kit, `{ kit, contract }`, ou `null` s'il ne répond pas (pas de `CallResult`). `contract` liste les versions du contrat (`ContractVersion`) que le kit et ce SDK connaissent tous deux.
 
 Gestionnaires (`PanelHandlers` pour les menus, `FormHandlers` pour les formulaires), tous facultatifs sauf `onSubmit` :
 

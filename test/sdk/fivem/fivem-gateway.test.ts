@@ -13,7 +13,7 @@ const FORGING_CALLERS = [CHEATER, '', undefined, null, NOT_A_NAME, ...OTHER_CASE
 const NOTIFICATION = { title: 'Hi' }
 const SECOND_ARGUMENT = 2
 const HUGE_DETAIL_LENGTH = 10_000
-const DETAIL_MAX_CODE_POINTS = 200
+const DETAIL_MAX_UNITS = 200
 const EMOJI = '\u{1F600}'
 const invalidReplyPrefix = '[omk_ui sdk] invalidReply: '
 const printedDetail = (line: string | undefined): string[] => Array.from(line?.slice(invalidReplyPrefix.length) ?? '')
@@ -199,21 +199,27 @@ describe('warn', () => {
     expect(world.lines).toEqual(['[omk_ui sdk] invalidReply: ^ 1red^^ 9 next   evil   end'])
   })
 
-  it('bounds the detail to exactly 200 code points', () => {
+  it('bounds the detail to exactly 200 UTF-16 units', () => {
     gateway.warn({ kind: SdkWarningKind.InvalidReply, detail: 'x'.repeat(HUGE_DETAIL_LENGTH) })
-    expect(printedDetail(world.lines[0])).toEqual(Array.from('x'.repeat(DETAIL_MAX_CODE_POINTS)))
+    expect(printedDetail(world.lines[0])).toEqual(Array.from('x'.repeat(DETAIL_MAX_UNITS)))
   })
 
-  it('cuts between two code points, keeping an emoji whole at the cut and dropping it past the cut', () => {
-    const filler = 'x'.repeat(DETAIL_MAX_CODE_POINTS - 1)
+  it('counts UTF-16 units, so an emoji weighs two and one that straddles the cut leaves no half behind', () => {
+    const filler = 'x'.repeat(DETAIL_MAX_UNITS - 1)
+    const roomForOneEmoji = 'x'.repeat(DETAIL_MAX_UNITS - EMOJI.length)
     gateway.warn({ kind: SdkWarningKind.InvalidReply, detail: `${filler}${EMOJI}tail` })
-    gateway.warn({ kind: SdkWarningKind.InvalidReply, detail: `${filler}x${EMOJI}tail` })
-    expect(printedDetail(world.lines[0])).toEqual([...Array.from(filler), EMOJI])
-    expect(printedDetail(world.lines[1])).toEqual(Array.from(`${filler}x`))
+    gateway.warn({ kind: SdkWarningKind.InvalidReply, detail: `${roomForOneEmoji}${EMOJI}tail` })
+    expect(printedDetail(world.lines[0])).toEqual(Array.from(filler))
+    expect(printedDetail(world.lines[1])).toEqual([...Array.from(roomForOneEmoji), EMOJI])
   })
 
-  it('neutralizes a lone surrogate half', () => {
+  it('removes a lone surrogate half instead of replacing it with a space', () => {
     gateway.warn({ kind: SdkWarningKind.InvalidReply, detail: 'a\uD800b\uDC00c' })
-    expect(world.lines).toEqual([`${invalidReplyPrefix}a b c`])
+    expect(world.lines).toEqual([`${invalidReplyPrefix}abc`])
+  })
+
+  it('removes a lone half before neutralising colour codes, so it cannot glue a code back together', () => {
+    gateway.warn({ kind: SdkWarningKind.InvalidReply, detail: '^\uD8001red' })
+    expect(world.lines).toEqual([`${invalidReplyPrefix}^ 1red`])
   })
 })

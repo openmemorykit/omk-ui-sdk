@@ -1,4 +1,3 @@
-import type { OncePerMinute } from './once-per-minute'
 import { warningLine } from './warning-line'
 
 const FORGED_CALL_KIND = 'forgedCall'
@@ -12,10 +11,10 @@ function callerName(caller: unknown): string {
   return typeof caller === 'string' && caller.length > 0 ? caller : NO_CALLER
 }
 
-export function createForgedCallLimiter(oncePerMinute: OncePerMinute, print: (line: string) => void): ForgedCallLimiter {
+export function createForgedCallLimiter(isDue: (operation: string) => boolean, print: (line: string) => void): ForgedCallLimiter {
   return {
     report: (event, caller) => {
-      if (oncePerMinute(event)) print(warningLine(FORGED_CALL_KIND, `${event} from ${callerName(caller)}`))
+      if (isDue(event)) print(warningLine(FORGED_CALL_KIND, `${event} from ${callerName(caller)}`))
     },
   }
 }

@@ -1,4 +1,4 @@
 {
   "extends": "./tsconfig.sdk.json",
-  "include": ["src/sdk/fivem", "src/sdk/index.ts", "test/sdk/fivem"]
+  "include": ["src/sdk/fivem", "src/sdk/index.ts", "test/sdk/fivem", "test/import-meta-glob.d.ts"]
 }

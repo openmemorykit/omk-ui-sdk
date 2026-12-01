@@ -1,7 +1,7 @@
+import { createOperationLimiter } from '@openmemorykit/core/shared'
 import { KIT_READY_EVENT, KIT_RESOURCE, KitQuery, REPLY_EXPORT } from '../../contract'
 import { SdkWarningKind, type KitGateway, type SdkWarning } from '../core'
 import { createForgedCallLimiter, type ForgedCallLimiter } from './forged-call-limiter'
-import { createOncePerMinute } from './once-per-minute'
 import { warningLine } from './warning-line'
 
 const RESOURCE_STOP_EVENT = 'onResourceStop'
@@ -27,6 +27,8 @@ function kitOnlyHandler(event: string, forgedCalls: ForgedCallLimiter, listener:
   }
 }
 
+const VERSION_PROBE_FAILURE_KEY = `${SdkWarningKind.InvalidCallResult}:${KitQuery.Version}`
+
 function isVersionProbeFailure(warning: SdkWarning): boolean {
   return warning.kind === SdkWarningKind.InvalidCallResult && warning.detail === KitQuery.Version
 }
@@ -45,8 +47,8 @@ function kitStopHandler(forgedCalls: ForgedCallLimiter, listener: () => void): (
 }
 
 export function createFivemGateway(): KitGateway {
-  const oncePerMinute = createOncePerMinute(() => GetGameTimer())
-  const forgedCalls = createForgedCallLimiter(oncePerMinute, printLine)
+  const oneLinePerMinute = createOperationLimiter({ now: () => GetGameTimer() })
+  const forgedCalls = createForgedCallLimiter(oneLinePerMinute, printLine)
   return {
     call: (name, args) => {
       const target = kitExport(name)
@@ -58,7 +60,8 @@ export function createFivemGateway(): KitGateway {
     onKitStopped: (listener) => on(RESOURCE_STOP_EVENT, kitStopHandler(forgedCalls, listener)),
     defer: (task) => void setImmediate(task),
     warn: (warning) => {
-      if (!isVersionProbeFailure(warning) || oncePerMinute(`${warning.kind}:${warning.detail}`)) printLine(warningLine(warning.kind, warning.detail))
+      if (isVersionProbeFailure(warning) && !oneLinePerMinute(VERSION_PROBE_FAILURE_KEY)) return
+      printLine(warningLine(warning.kind, warning.detail))
     },
   }
 }
