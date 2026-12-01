@@ -1,6 +1,7 @@
 import type {
   CallResult,
   ConfirmRequest,
+  ContractVersion,
   FormPanel,
   MenuPanel,
   Notification,
@@ -12,7 +13,7 @@ import type { FormHandlers, PanelHandlers } from './kit-gateway'
 
 export interface KitVersion {
   readonly kit: string
-  readonly contract: readonly number[]
+  readonly contract: readonly ContractVersion[]
 }
 
 export interface UiClient {
