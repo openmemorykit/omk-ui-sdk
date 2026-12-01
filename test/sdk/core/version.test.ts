@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, expectTypeOf, it } from 'vitest'
+import { ContractVersion } from '@openmemorykit/ui/contract'
 import { SdkWarningKind, type KitVersion } from '@openmemorykit/ui/sdk/core'
 import { readKitVersion } from '../../../src/sdk/core/kit-version'
 import { createFakeGateway, setup } from './fake-gateway'
@@ -26,6 +27,20 @@ describe('version', () => {
     const { gateway, client } = setup()
     gateway.answerWith(KIT_VERSION_EXPORT, () => ({ kit: '0.3.0', contract: 1 }))
     expect(client.version()).toEqual({ kit: '0.3.0', contract: [1] })
+    expect(gateway.warnings).toEqual([])
+  })
+
+  it('types the contract versions as the ones the kit renders', () => {
+    expectTypeOf<KitVersion['contract']>().toEqualTypeOf<readonly ContractVersion[]>()
+  })
+
+  it('keeps only the contract versions this SDK knows when a newer kit answers more', () => {
+    const { gateway, client } = setup()
+    const unknownVersion = Math.max(...Object.values(ContractVersion)) + 1
+    gateway.answerWith(KIT_VERSION_EXPORT, () => ({ kit: '9.0.0', contract: [ContractVersion.V1, unknownVersion] }))
+    expect(client.version()).toEqual({ kit: '9.0.0', contract: [ContractVersion.V1] })
+    gateway.answerWith(KIT_VERSION_EXPORT, () => ({ kit: '9.0.0', contract: unknownVersion }))
+    expect(client.version()).toEqual({ kit: '9.0.0', contract: [] })
     expect(gateway.warnings).toEqual([])
   })
 
