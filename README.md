@@ -62,7 +62,7 @@ docker run --rm --user $(id -u):$(id -g) -v "$PWD":/app -w /app -e HOME=/tmp nod
 
 ## Dependencies on other OMK repositories
 
-- `omk-core`, pinned to the `v0.2.0` tag (`@openmemorykit/core`).
+- `omk-core`, pinned to the `v0.4.0` tag (`@openmemorykit/core`).
 
 ## License
 
@@ -134,7 +134,7 @@ docker run --rm --user $(id -u):$(id -g) -v "$PWD":/app -w /app -e HOME=/tmp nod
 
 ## Dépendances vers les autres dépôts OMK
 
-- `omk-core`, figé sur l'étiquette `v0.2.0` (`@openmemorykit/core`).
+- `omk-core`, figé sur l'étiquette `v0.4.0` (`@openmemorykit/core`).
 
 ## Licence
 
