@@ -34,6 +34,10 @@ describe('valibot imports that would dodge the action guard', () => {
   it.each([
     ['a named import of an action', `import { maxBytes } from 'valibot'\nexport const Limit = maxBytes\n`],
     ['a namespace import under another name', aliasedProbe('valibot')],
+    ['a default import', `import valibot from 'valibot'\nexport const Stack = valibot.string()\n`],
+    ['a re-export of everything', `export * from 'valibot'\n`],
+    ['a namespace re-export', `export * as schemas from 'valibot'\n`],
+    ['a named import of an action next to a type', `import { type GenericSchema, maxBytes } from 'valibot'\nexport const Limit: GenericSchema | typeof maxBytes = maxBytes\n`],
   ])('refuses %s', async (_label, source) => {
     const rule = await ruleOfConfig(PROBE, RESTRICTED_SYNTAX)
     expect(await ruleErrors(source, RESTRICTED_SYNTAX, rule, PROBE)).toBe(1)
@@ -42,6 +46,7 @@ describe('valibot imports that would dodge the action guard', () => {
   it.each([
     ['the namespace import named v', aliasedProbe('v')],
     ['a type-only import', `import type { GenericSchema } from 'valibot'\nexport type Schema = GenericSchema\n`],
+    ['a type specifier inside a named import', `import { type GenericSchema } from 'valibot'\nexport type Schema = GenericSchema\n`],
     ['an import of another package', `import { printable } from '@openmemorykit/core/shared'\nexport const Clean = printable\n`],
   ])('lets through %s', async (_label, source) => {
     const rule = await ruleOfConfig(PROBE, RESTRICTED_SYNTAX)

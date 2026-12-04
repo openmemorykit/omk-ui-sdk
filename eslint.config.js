@@ -23,7 +23,9 @@ const valibotEncoderActions = [
   ...valibotActions(['bytes', 'minBytes', 'maxBytes', 'notBytes'], 'compte avec TextEncoder, absent du V8 du jeu côté client.'),
   ...valibotActions(['graphemes', 'minGraphemes', 'maxGraphemes', 'notGraphemes', 'words', 'minWords', 'maxWords', 'notWords'], 's\'appuie sur Intl.Segmenter, non vérifié dans le V8 du jeu côté client.'),
 ]
-const valibotNamedImport = "ImportDeclaration[source.value='valibot'][importKind!='type'] > ImportSpecifier"
+const valibotNamedImport = "ImportDeclaration[source.value='valibot'][importKind!='type'] > ImportSpecifier[importKind!='type']"
+const valibotDefaultImport = "ImportDeclaration[source.value='valibot'][importKind!='type'] > ImportDefaultSpecifier"
+const valibotReexport = "ExportAllDeclaration[source.value='valibot'][exportKind!='type']"
 const valibotRenamedNamespace = "ImportDeclaration[source.value='valibot'] > ImportNamespaceSpecifier[local.name!='v']"
 const barrelOfSdk = '^\\.\\.(/index)?$'
 const pureLayers = ['src/{contract,validation}/**/*.ts']
@@ -51,6 +53,8 @@ export default defineConfig(
         { selector: 'SwitchCase > Literal[raw=/^[\'"]/]', message: 'Utilise un membre de vocabulaire dans les case.' },
         { selector: 'Literal[regex.flags=/v/]', message: 'Drapeau v absent de Chromium 103' },
         { selector: valibotNamedImport, message: 'Importe valibot par import * as v : la garde des actions ne voit que v.' },
+        { selector: valibotDefaultImport, message: 'Importe valibot par import * as v : la garde des actions ne voit que v.' },
+        { selector: valibotReexport, message: 'Ne réexporte pas valibot : la garde des actions ne voit que v.' },
         { selector: valibotRenamedNamespace, message: 'Nomme l\'espace de noms valibot v : la garde des actions ne voit que v.' },
       ],
       'id-length': ['error', { min: 3, properties: 'never', exceptions: ['x', 'y', 'z', 'id', 'ui', 'on', 'to', 'at', 'ok', 'v', '_'] }],
