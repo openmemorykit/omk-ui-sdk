@@ -4,7 +4,6 @@ import { CALL_DONE, KIT_RESOURCE, REPLY_EXPORT } from '@openmemorykit/ui/contrac
 
 export const CONSUMER_RESOURCE = 'notes'
 export const RESOURCE_STOP_EVENT = 'onResourceStop'
-export const ONE_MINUTE = 60_000
 
 const CLIENT_KEY = Symbol.for('omk_ui.sdk')
 

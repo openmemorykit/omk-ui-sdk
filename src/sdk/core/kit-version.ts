@@ -11,7 +11,7 @@ function isKnownContractVersion(version: number): version is ContractVersion {
 }
 
 const ContractVersionListSchema = v.pipe(v.array(v.number()), v.transform((versions) => versions.filter(isKnownContractVersion)))
-const SingleContractVersionOfKit030Schema = v.pipe(v.number(), v.transform((version) => [version].filter(isKnownContractVersion)))
+const SingleContractVersionOfKit030Schema = v.pipe(v.number(), v.transform((version) => [version]), ContractVersionListSchema)
 const KitVersionSchema = v.object({ kit: v.string(), contract: v.union([ContractVersionListSchema, SingleContractVersionOfKit030Schema]) })
 
 export function readKitVersion(gateway: KitGateway): KitVersion | null {

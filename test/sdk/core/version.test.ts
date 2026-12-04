@@ -30,7 +30,7 @@ describe('version', () => {
     expect(gateway.warnings).toEqual([])
   })
 
-  it('types the contract versions as the ones the kit renders', () => {
+  it('is typed by the typecheck: the contract versions are the ones the kit renders', () => {
     expectTypeOf<KitVersion['contract']>().toEqualTypeOf<readonly ContractVersion[]>()
   })
 
