@@ -4,7 +4,7 @@ UI contract, validation and SDK of OMK, an open source FiveM suite written in Ty
 
 ## Status
 
-Version 0.4.0. A FiveM resource can drive `omk_ui` from TypeScript through `createUiClient()` (`@openmemorykit/ui/sdk`), without writing HTML or raw export calls. Not published to npm: other OMK repositories depend on it through a Git tag.
+Version 0.4.1. A FiveM resource can drive `omk_ui` from TypeScript through `createUiClient()` (`@openmemorykit/ui/sdk`), without writing HTML or raw export calls. Not published to npm: other OMK repositories depend on it through a Git tag.
 
 ## Layout
 
@@ -62,7 +62,7 @@ docker run --rm --user $(id -u):$(id -g) -v "$PWD":/app -w /app -e HOME=/tmp nod
 
 ## Dependencies on other OMK repositories
 
-- `omk-core`, pinned to the `v0.4.0` tag (`@openmemorykit/core`).
+- `omk-core`, pinned to the `v0.4.1` tag (`@openmemorykit/core`).
 
 ## License
 
@@ -76,7 +76,7 @@ Contrat d'interface, validation et SDK d'OMK, une suite FiveM open source écrit
 
 ## État
 
-Version 0.4.0. Une ressource FiveM peut piloter `omk_ui` en TypeScript par `createUiClient()` (`@openmemorykit/ui/sdk`), sans écrire de HTML ni d'appel brut d'export. Non publié sur npm : les autres dépôts OMK en dépendent par une étiquette Git.
+Version 0.4.1. Une ressource FiveM peut piloter `omk_ui` en TypeScript par `createUiClient()` (`@openmemorykit/ui/sdk`), sans écrire de HTML ni d'appel brut d'export. Non publié sur npm : les autres dépôts OMK en dépendent par une étiquette Git.
 
 ## Arborescence
 
@@ -134,7 +134,7 @@ docker run --rm --user $(id -u):$(id -g) -v "$PWD":/app -w /app -e HOME=/tmp nod
 
 ## Dépendances vers les autres dépôts OMK
 
-- `omk-core`, figé sur l'étiquette `v0.4.0` (`@openmemorykit/core`).
+- `omk-core`, figé sur l'étiquette `v0.4.1` (`@openmemorykit/core`).
 
 ## Licence
 
