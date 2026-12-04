@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { ONE_LINE_PER_OPERATION_INTERVAL_MS } from '@openmemorykit/core/shared'
 import {
   CallStatus,
   CloseReason,
@@ -16,7 +17,7 @@ import {
   type RadialEntry,
 } from '@openmemorykit/ui/contract'
 import { createUiClient } from '@openmemorykit/ui/sdk'
-import { createFivemWorld, ONE_MINUTE, RESOURCE_STOP_EVENT, type FivemWorld } from './fivem-world'
+import { createFivemWorld, RESOURCE_STOP_EVENT, type FivemWorld } from './fivem-world'
 
 const CHEATER = 'cheater'
 const FORGED_ATTEMPTS = 100
@@ -67,7 +68,7 @@ describe('createUiClient', () => {
     createUiClient().openMenu(LIST, { onSelect: selected })
     for (let attempt = 0; attempt < FORGED_ATTEMPTS; attempt += 1) {
       expect(world.replyAs(CHEATER, SELECTED)).toBeUndefined()
-      world.advanceClock(ONE_MINUTE / FORGED_ATTEMPTS - 1)
+      world.advanceClock(ONE_LINE_PER_OPERATION_INTERVAL_MS / FORGED_ATTEMPTS - 1)
     }
     world.runImmediates()
     expect(selected).not.toHaveBeenCalled()
@@ -138,7 +139,7 @@ describe('createUiClient', () => {
     const client = createUiClient()
     for (let poll = 0; poll < POLLS; poll += 1) {
       expect(client.version()).toBeNull()
-      world.advanceClock(ONE_MINUTE / POLLS - 1)
+      world.advanceClock(ONE_LINE_PER_OPERATION_INTERVAL_MS / POLLS - 1)
     }
     expect(world.lines).toEqual([VERSION_WARNING])
     world.advanceClock(POLLS)

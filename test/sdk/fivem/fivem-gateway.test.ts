@@ -1,8 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { ONE_LINE_PER_OPERATION_INTERVAL_MS } from '@openmemorykit/core/shared'
 import { KIT_READY_EVENT, KIT_RESOURCE, KitExport, REPLY_EXPORT } from '@openmemorykit/ui/contract'
 import { SdkWarningKind, type KitGateway } from '@openmemorykit/ui/sdk/core'
 import { createFivemGateway } from '@openmemorykit/ui/sdk'
-import { createFivemWorld, ONE_MINUTE, RESOURCE_STOP_EVENT, type FivemWorld } from './fivem-world'
+import { createFivemWorld, RESOURCE_STOP_EVENT, type FivemWorld } from './fivem-world'
 
 const CHEATER = 'cheater'
 const FORGED_ATTEMPTS = 100
@@ -72,7 +73,7 @@ describe('onReply', () => {
     gateway.onReply(vi.fn())
     for (let attempt = 0; attempt < FORGED_ATTEMPTS; attempt += 1) {
       world.replyAs(CHEATER, REPLY)
-      world.advanceClock(ONE_MINUTE / FORGED_ATTEMPTS - 1)
+      world.advanceClock(ONE_LINE_PER_OPERATION_INTERVAL_MS / FORGED_ATTEMPTS - 1)
     }
     expect(world.lines).toEqual([forgedLine(REPLY_EXPORT, CHEATER)])
     world.advanceClock(FORGED_ATTEMPTS)
@@ -83,7 +84,7 @@ describe('onReply', () => {
   it('names a missing caller with a dash and neutralizes a hostile caller name', () => {
     gateway.onReply(vi.fn())
     world.replyAs(undefined, REPLY)
-    world.advanceClock(ONE_MINUTE)
+    world.advanceClock(ONE_LINE_PER_OPERATION_INTERVAL_MS)
     world.replyAs('^1evil\nline\u202Eright', REPLY)
     expect(world.lines).toEqual([forgedLine(REPLY_EXPORT, '-'), forgedLine(REPLY_EXPORT, '^ 1evil line right')])
   })
@@ -184,7 +185,7 @@ describe('warn', () => {
     gateway.warn(versionWarning)
     gateway.warn({ kind: SdkWarningKind.InvalidCallResult, detail: 'callResult' })
     gateway.warn({ kind: SdkWarningKind.InvalidCallResult, detail: 'callResult' })
-    world.advanceClock(ONE_MINUTE)
+    world.advanceClock(ONE_LINE_PER_OPERATION_INTERVAL_MS)
     gateway.warn(versionWarning)
     expect(world.lines).toEqual([
       '[omk_ui sdk] invalidCallResult: version',
